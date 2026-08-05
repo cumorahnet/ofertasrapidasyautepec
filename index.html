@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Yaute v36.40 - Sistema Completo — VERSION 36.55</title>
+    <title>Yaute v36.40 - Sistema Completo — VERSION 36.56</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1137,7 +1137,7 @@
                 if (t) t.style.display = 'block';
                 document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
                 if (btn) btn.classList.add('active');
-                if (id === 'control') App.Finance.switchSubTab('finanzas');
+                if (id === 'control') App.Finance.renderFinanceMenu(); // Initial render for control tab
                 if (id === 'productos') {
                     App.Catalog.resetProductEditDetails();
                     DOMElements.productSearchSection.style.display = 'block';
@@ -1147,7 +1147,81 @@
                 }
             },
             openModal: (modalId) => { DOMElements[modalId].style.display = 'flex'; },
-            closeModal: (modalId) => { DOMElements[modalId].style.display = 'none'; }
+            closeModal: (modalId) => { DOMElements[modalId].style.display = 'none'; },
+
+            initGlobalListeners: () => {
+                // Bottom Nav
+                DOMElements.tabBtnProductos.addEventListener('click', (e) => App.UI.showTab('productos', e.currentTarget));
+                DOMElements.tabBtnOperaciones.addEventListener('click', (e) => App.UI.showTab('operaciones', e.currentTarget));
+                DOMElements.tabBtnEntregas.addEventListener('click', (e) => App.UI.showTab('entregas', e.currentTarget));
+                DOMElements.tabBtnControl.addEventListener('click', (e) => App.UI.showTab('control', e.currentTarget));
+
+                // General Modal Close/Confirm
+                DOMElements.btnCloseResetModal.addEventListener('click', App.Catalog.closeResetModal);
+                DOMElements.btnConfirmResetAll.addEventListener('click', async () => {
+                    const snap = await col('products').get();
+                    for (const d of snap.docs) await col('products').doc(d.id).delete();
+                    App.UI.toast("Catálogo vaciado"); App.Catalog.closeResetModal();
+                });
+
+                DOMElements.btnCloseEditModal.addEventListener('click', App.Sales.closeEditModal);
+                DOMElements.btnConfirmUpdate.addEventListener('click', App.Sales.confirmUpdate);
+
+                DOMElements.btnCloseCatEditModal.addEventListener('click', App.Catalog.closeCatEditModal);
+                DOMElements.btnConfirmCatUpdate.addEventListener('click', App.Catalog.confirmCatUpdate);
+
+                DOMElements.btnCloseDeleteModal.addEventListener('click', App.Sales.closeDeleteModal);
+                DOMElements.btnConfirmDelete.addEventListener('click', async () => {
+                    await col(deleteRef.col).doc(deleteRef.id).delete();
+                    App.UI.toast("Eliminado"); App.Sales.closeDeleteModal();
+                });
+
+                DOMElements.btnCloseAddProductModal.addEventListener('click', App.Catalog.closeAddProductModal);
+                DOMElements.btnConfirmAddProduct.addEventListener('click', App.Catalog.confirmAddProduct);
+
+                // General autocomplete click handlers (for scan/edit tienda and fin product)
+                document.addEventListener('click', function(e) {
+                    // Handle sug-scan-item clicks (for pm-tienda-escaneo and ep-tienda-escaneo)
+                    const item = e.target.closest('.sug-scan-item');
+                    if (item) {
+                        const inputId = item.closest('.sug-box').previousElementSibling.id;
+                        document.getElementById(inputId).value = item.dataset.val || item.textContent.trim();
+                        document.getElementById(item.closest('.sug-box').id).classList.add('d-none');
+                        if (inputId === 'pm-tienda-escaneo' || inputId === 'ep-tienda-escaneo') {
+                            localStorage.setItem('yaute_scan_tienda', document.getElementById(inputId).value.toUpperCase());
+                        }
+                        return;
+                    }
+                    // Hide scan tienda suggestion box if click outside
+                    const sugScanBox = DOMElements.sugScanTienda;
+                    const inpScan    = DOMElements.pmTiendaEscaneo;
+                    if (sugScanBox && inpScan && !inpScan.contains(e.target) && !sugScanBox.contains(e.target)) {
+                        sugScanBox.classList.add('d-none');
+                    }
+                    // Hide edit tienda suggestion box if click outside
+                    const sugEditBox = DOMElements.sugEditTienda;
+                    const inpEdit    = DOMElements.epTiendaEscaneo;
+                    if (sugEditBox && inpEdit && !inpEdit.contains(e.target) && !sugEditBox.contains(e.target)) {
+                        sugEditBox.classList.add('d-none');
+                    }
+
+                    // Handle fin-prod-sug-item clicks
+                    const finItem = e.target.closest('.fin-prod-sug-item');
+                    if (finItem) {
+                        const val = finItem.dataset.val || finItem.textContent.trim();
+                        finProduct = val;
+                        if (DOMElements.finProductInp) DOMElements.finProductInp.value = val;
+                        if (DOMElements.finProductSug) DOMElements.finProductSug.style.display = 'none';
+                        App.Finance.renderFinanceResults();
+                        return;
+                    }
+                    // Hide finance product suggestion box if click outside
+                    if (DOMElements.finProductSug && DOMElements.finProductInp && !DOMElements.finProductInp.contains(e.target) && !DOMElements.finProductSug.contains(e.target)) {
+                        DOMElements.finProductSug.style.display = 'none';
+                    }
+                });
+
+            }
         };
 
         // --- GLOBAL DATA SYNC ---
@@ -1175,8 +1249,8 @@
                             App.UI.hideSplash();
                         }
 
-                        if (name === 'sales') { App.Delivery.renderEntregas(); App.Sales.renderCurrentStoreSales(); if (activeSubTab === 'finanzas') App.Finance.renderFinanceMenu(); }
-                        if (name !== 'sales' && activeSubTab === 'catalogo') App.Catalog.renderControlList();
+                        if (name === 'sales') { App.Delivery.renderEntregas(); App.Sales.renderCurrentStoreSales(); if (activeSubTab === 'finanzas') App.Finance.renderFinanceResults(); }
+                        if (name !== 'sales' && activeSubTab === 'catalogo') App.Catalog.renderControlListItems();
                     }, err => {
                         console.error('Sync:', name, err.message);
                         DOMElements.statusDot.style.background = '#ef4444';
@@ -1185,11 +1259,14 @@
                     });
                 });
 
+                // Autocomplete setup for sales tab
                 App.UI.setupAuto('in-tienda',   'sug-tienda',   'stores');
                 App.UI.setupAuto('in-cliente',  'sug-cliente',  'clients');
                 App.UI.setupAuto('in-producto', 'sug-producto', 'products');
+                // Autocomplete setup for product edit tab
                 App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
 
+                // Listener for global product search in "Productos" tab, outside productEditDetails
                 document.addEventListener('click', e => {
                     if (DOMElements.productSearchInput && DOMElements.sugProductEdit && !DOMElements.productSearchInput.contains(e.target) && !DOMElements.sugProductEdit.contains(e.target)) {
                         DOMElements.sugProductEdit.classList.add('d-none');
@@ -1282,6 +1359,53 @@
                 DOMElements.promoPagas.addEventListener('input', App.Sales.calcPromoUnitCost);
                 DOMElements.promoRecibes.addEventListener('input', App.Sales.calcPromoUnitCost);
                 DOMElements.promoRecuperas.addEventListener('input', App.Sales.calcPromoUnitCost);
+            },
+            initSalesFormListeners: () => {
+                DOMElements.btnSaveRecord.addEventListener('click', async () => {
+                    const t   = DOMElements.inTienda.value.trim().toUpperCase();
+                    const c   = DOMElements.inCliente.value.trim().toUpperCase();
+                    const p   = DOMElements.inProducto.value.trim().toUpperCase();
+                    const q   = parseInt(DOMElements.inCantidad.value) || 1;
+                    const co  = parseFloat(DOMElements.inCosto.value)  || 0;
+                    const prI = parseFloat(DOMElements.inPrecio.value) || 0;
+                    const salePrice = App.Utils.ventaParaCliente(c, co, prI);
+                    if (!t || !c || !p) return App.UI.toast("Faltan datos", "danger");
+
+                    const promoVisible = DOMElements.promoBox?.style.display === 'block';
+                    const promoCalc = App.Sales.getPromoCalc();
+                    const promoRecibes = parseInt(DOMElements.promoRecibes?.value) || 0;
+                    const promoRecuperas = parseInt(DOMElements.promoRecuperas?.value) || 0;
+                    const saleData = { tienda:t, cliente:c, producto:p, cantidad:q, costo:co, precio:salePrice, total:q*salePrice, fechaStr:App.Utils.getMXDateStr(), timestamp:Date.now(), entregado:false, pagado:false };
+                    if (promoVisible && promoCalc.total && promoRecuperas) {
+                        saleData.promo = {
+                            precioNormal: promoCalc.precio,
+                            piezasPagadas: promoCalc.pagas,
+                            totalPagado: promoCalc.total,
+                            piezasRecibidas: promoRecibes,
+                            piezasRecuperar: promoRecuperas,
+                            costoUnitario: co
+                        };
+                    }
+
+                    await col('sales').add(saleData);
+
+                    App.Utils.ensureCatalogItem('stores', t);
+                    App.Utils.ensureCatalogItem('clients', c);
+                    App.Utils.upsertBasicProduct(p, co, prI);
+
+                    App.UI.toast("Venta guardada!");
+                    DOMElements.inCliente.value  = '';
+                    DOMElements.inProducto.value = '';
+                    DOMElements.inCantidad.value = '1';
+                    DOMElements.inCosto.value    = '';
+                    DOMElements.inPrecio.value   = '';
+                    App.Sales.resetPromoPanel();
+                    App.Sales.renderCurrentStoreSales();
+                    DOMElements.inCliente.focus();
+                });
+                DOMElements.btnPromoToggle.addEventListener('click', App.Sales.togglePromoPanel);
+                DOMElements.btnApplyPromoCost.addEventListener('click', App.Sales.applyPromoCost);
+                App.Sales.initPromoInputs(); // Initialize promo inputs
             },
             renderCurrentStoreSales: () => {
                 const tienda = DOMElements.inTienda.value.trim().toUpperCase();
@@ -1377,6 +1501,10 @@
 
         // --- DELIVERY TAB LOGIC ---
         App.Delivery = {
+            initDeliveryListeners: () => {
+                if (DOMElements.entregasDate) DOMElements.entregasDate.value = App.Utils.getMXISODate();
+                DOMElements.entregasDate.addEventListener('change', App.Delivery.renderEntregas);
+            },
             renderEntregas: () => {
                 const list = DOMElements.listaEntregas;
                 const val  = DOMElements.entregasDate?.value;
@@ -1444,6 +1572,10 @@
 
         // --- MANAGEMENT TAB LOGIC (Catalog & Finance) ---
         App.Catalog = {
+            initControlTabListeners: () => {
+                DOMElements.subBtnFin.addEventListener('click', () => App.Finance.switchSubTab('finanzas'));
+                DOMElements.subBtnCat.addEventListener('click', () => App.Finance.switchSubTab('catalogo'));
+            },
             switchSubTab: (id) => {
                 activeSubTab = id;
                 DOMElements.subBtnFin.classList.toggle('active', id === 'finanzas');
@@ -1468,7 +1600,7 @@
                 }
                 container.innerHTML = html + `<div id="cat-items-list-container"></div>`;
                 
-                // Add event listeners for dynamic buttons
+                // Add event listeners for dynamic buttons (re-attached on re-render)
                 if (activeCatFilter === 'productos') {
                     document.getElementById('control-product-search-input').addEventListener('input', (e) => App.Catalog.handleProductSearch(e.target.value));
                     document.getElementById('btn-open-add-product-modal').addEventListener('click', App.Catalog.openAddProductModal);
@@ -1562,6 +1694,20 @@
                 App.UI.toast("Sincronizado "); App.Catalog.closeCatEditModal();
             },
             // Product Edit Tab Specific
+            initProductTabListeners: () => {
+                DOMElements.productSearchInput.addEventListener('input', (e) => App.Catalog.filterProductsForEdit(e.target.value));
+                DOMElements.btnOpenScannerNewProduct.addEventListener('click', () => App.Scanner.openScannerModal('scan'));
+                DOMElements.btnTakeNewPhoto.addEventListener('click', () => App.Scanner.openScannerModal('editPhoto'));
+                DOMElements.btnRotateEditPhoto.addEventListener('click', App.Catalog.rotateEditPhoto);
+                DOMElements.btnConfirmProductEdit.addEventListener('click', App.Catalog.confirmProductEdit);
+                DOMElements.btnHideProductEditDetails.addEventListener('click', App.Catalog.hideProductEditDetails);
+                
+                // Event listeners for product edit details inputs
+                DOMElements.epTiendaEscaneo.addEventListener('input', (e) => App.Scanner.filterScanTienda(e.target.value));
+                DOMElements.epCosto.addEventListener('input', (e) => App.Scanner.autoSuggestVentaOnEdit(e.target.value));
+                DOMElements.epMargen.addEventListener('input', (e) => App.Scanner.autoSuggestVentaOnEdit(DOMElements.epCosto.value));
+                DOMElements.epCaducidad.addEventListener('input', (e) => App.Utils.formatCaducidad(e.target));
+            },
             filterProductsForEdit: (val) => {
                 editingProductId = null;
                 DOMElements.productEditDetails.style.display = 'none';
@@ -1630,12 +1776,6 @@
                     DOMElements.productPhotoLabel.style.display = 'none';
                 }
                 DOMElements.btnRotateEditPhoto.style.display = 'none';
-
-                DOMElements.epTiendaEscaneo.addEventListener('input', (e) => App.Scanner.filterScanTienda(e.target.value));
-                DOMElements.epCosto.addEventListener('input', (e) => App.Scanner.autoSuggestVentaOnEdit(e.target.value));
-                DOMElements.epMargen.addEventListener('input', (e) => App.Scanner.autoSuggestVentaOnEdit(DOMElements.epCosto.value));
-                DOMElements.epCaducidad.addEventListener('input', (e) => App.Utils.formatCaducidad(e.target));
-
             },
             hideProductEditDetails: () => {
                 editingProductId = null;
@@ -1907,6 +2047,29 @@
 
         // --- SCANNER LOGIC ---
         App.Scanner = {
+            initScannerAndModalListeners: () => {
+                DOMElements.btnSaveGeminiKey.addEventListener('click', App.Scanner.saveGeminiKey);
+                DOMElements.btnChangeGeminiKeyHeader.addEventListener('click', App.Scanner.changeGeminiKey);
+                DOMElements.btnChangeGeminiKeyFromScanner.addEventListener('click', App.Scanner.changeGeminiKey);
+                
+                DOMElements.pmTiendaEscaneo.addEventListener('input', (e) => App.Scanner.filterScanTienda(e.target.value));
+                DOMElements.pmCosto.addEventListener('input', (e) => App.Scanner.autoSuggestVenta(e.target.value));
+                DOMElements.pmMargen.addEventListener('input', (e) => App.Scanner.autoSuggestVenta(DOMElements.pmCosto.value));
+                DOMElements.pmCaducidad.addEventListener('input', (e) => App.Utils.formatCaducidad(e.target));
+
+                DOMElements.btnConfirmPrices.addEventListener('click', App.Scanner.confirmPrices);
+                DOMElements.btnCancelPrices.addEventListener('click', App.Scanner.cancelPrices);
+                DOMElements.btnSkipDuplicate.addEventListener('click', App.Scanner.skipDuplicate);
+                DOMElements.btnCloseDupConfirm.addEventListener('click', App.Scanner.closeDupConfirm);
+
+                DOMElements.snapBtn.addEventListener('click', App.Scanner.captureIA);
+                DOMElements.btnCloseScanner.addEventListener('click', App.Scanner.closeScanner);
+                DOMElements.btnRotatePendingPhoto.addEventListener('click', App.Scanner.rotatePendingPhoto);
+
+                // Cropper Modal
+                DOMElements.btnCancelCrop.addEventListener('click', App.Scanner.cancelCrop);
+                DOMElements.btnConfirmCrop.addEventListener('click', App.Scanner.confirmCrop);
+            },
             saveGeminiKey: () => {
                 const val = DOMElements.userGeminiKey.value.trim();
                 if (val && val.length > 10) { localStorage.setItem('yaute_key_v3310', val); App.UI.closeModal('keyConfigModal'); App.UI.toastScanner("Key activada"); }
@@ -2052,7 +2215,7 @@
                     DOMElements.snapIcon.className = 'fas fa-camera fa-2x text-primary';
                     DOMElements.snapBtn.style.pointerEvents = 'auto';
                 } else if (scannerMode === 'editPhoto') {
-                    App.Scanner.closeScanner();
+                    App.Scanner.closeScanner(); // This will close the camera, but the product edit modal should remain open
                     DOMElements.productEditDetails.style.display = 'block';
                 }
             },
@@ -2620,162 +2783,14 @@
         document.addEventListener('DOMContentLoaded', () => {
             cacheDOMElements(); // Cache DOM elements first
 
-            if (DOMElements.entregasDate) DOMElements.entregasDate.value = App.Utils.getMXISODate();
-            App.Sales.initPromoInputs();
+            App.UI.initGlobalListeners();
+            App.Sales.initSalesFormListeners();
+            App.Delivery.initDeliveryListeners();
+            App.Catalog.initProductTabListeners();
+            App.Catalog.initControlTabListeners(); // Includes sub-tab listeners (Finanzas/Control)
+            App.Scanner.initScannerAndModalListeners();
+
             App.UI.showTab('productos', DOMElements.tabBtnProductos);
-
-            // Sales Tab
-            DOMElements.btnSaveRecord.addEventListener('click', async () => {
-                const t   = DOMElements.inTienda.value.trim().toUpperCase();
-                const c   = DOMElements.inCliente.value.trim().toUpperCase();
-                const p   = DOMElements.inProducto.value.trim().toUpperCase();
-                const q   = parseInt(DOMElements.inCantidad.value) || 1;
-                const co  = parseFloat(DOMElements.inCosto.value)  || 0;
-                const prI = parseFloat(DOMElements.inPrecio.value) || 0;
-                const salePrice = App.Utils.ventaParaCliente(c, co, prI);
-                if (!t || !c || !p) return App.UI.toast("Faltan datos", "danger");
-
-                const promoVisible = DOMElements.promoBox?.style.display === 'block';
-                const promoCalc = App.Sales.getPromoCalc();
-                const promoRecibes = parseInt(DOMElements.promoRecibes?.value) || 0;
-                const promoRecuperas = parseInt(DOMElements.promoRecuperas?.value) || 0;
-                const saleData = { tienda:t, cliente:c, producto:p, cantidad:q, costo:co, precio:salePrice, total:q*salePrice, fechaStr:App.Utils.getMXDateStr(), timestamp:Date.now(), entregado:false, pagado:false };
-                if (promoVisible && promoCalc.total && promoRecuperas) {
-                    saleData.promo = {
-                        precioNormal: promoCalc.precio,
-                        piezasPagadas: promoCalc.pagas,
-                        totalPagado: promoCalc.total,
-                        piezasRecibidas: promoRecibes,
-                        piezasRecuperar: promoRecuperas,
-                        costoUnitario: co
-                    };
-                }
-
-                await col('sales').add(saleData);
-
-                App.Utils.ensureCatalogItem('stores', t);
-                App.Utils.ensureCatalogItem('clients', c);
-                App.Utils.upsertBasicProduct(p, co, prI);
-
-                App.UI.toast("Venta guardada!");
-                DOMElements.inCliente.value  = '';
-                DOMElements.inProducto.value = '';
-                DOMElements.inCantidad.value = '1';
-                DOMElements.inCosto.value    = '';
-                DOMElements.inPrecio.value   = '';
-                App.Sales.resetPromoPanel();
-                App.Sales.renderCurrentStoreSales();
-                DOMElements.inCliente.focus();
-            });
-            DOMElements.btnPromoToggle.addEventListener('click', App.Sales.togglePromoPanel);
-            DOMElements.btnApplyPromoCost.addEventListener('click', App.Sales.applyPromoCost);
-
-            // Modals
-            DOMElements.btnConfirmDelete.addEventListener('click', async () => {
-                await col(deleteRef.col).doc(deleteRef.id).delete();
-                App.UI.toast("Eliminado"); App.Sales.closeDeleteModal();
-            });
-            DOMElements.btnConfirmResetAll.addEventListener('click', async () => {
-                const snap = await col('products').get();
-                for (const d of snap.docs) await col('products').doc(d.id).delete();
-                App.UI.toast("Catálogo vaciado"); App.Catalog.closeResetModal();
-            });
-
-            // Scanner & API Key
-            DOMElements.btnSaveGeminiKey.addEventListener('click', App.Scanner.saveGeminiKey);
-            DOMElements.btnChangeGeminiKeyHeader.addEventListener('click', App.Scanner.changeGeminiKey);
-            DOMElements.btnChangeGeminiKeyFromScanner.addEventListener('click', App.Scanner.changeGeminiKey);
-            DOMElements.pmTiendaEscaneo.addEventListener('input', (e) => App.Scanner.filterScanTienda(e.target.value));
-            DOMElements.pmCosto.addEventListener('input', (e) => App.Scanner.autoSuggestVenta(e.target.value));
-            DOMElements.pmMargen.addEventListener('input', (e) => App.Scanner.autoSuggestVenta(DOMElements.pmCosto.value));
-            DOMElements.pmCaducidad.addEventListener('input', (e) => App.Utils.formatCaducidad(e.target));
-
-            DOMElements.btnConfirmPrices.addEventListener('click', App.Scanner.confirmPrices);
-            DOMElements.btnCancelPrices.addEventListener('click', App.Scanner.cancelPrices);
-            DOMElements.btnSkipDuplicate.addEventListener('click', App.Scanner.skipDuplicate);
-            DOMElements.btnCloseDupConfirm.addEventListener('click', App.Scanner.closeDupConfirm);
-
-            DOMElements.snapBtn.addEventListener('click', App.Scanner.captureIA);
-            DOMElements.btnCloseScanner.addEventListener('click', App.Scanner.closeScanner);
-            DOMElements.btnRotatePendingPhoto.addEventListener('click', App.Scanner.rotatePendingPhoto);
-
-            // Cropper Modal
-            DOMElements.btnCancelCrop.addEventListener('click', App.Scanner.cancelCrop);
-            DOMElements.btnConfirmCrop.addEventListener('click', App.Scanner.confirmCrop);
-
-            // Product Tab
-            DOMElements.productSearchInput.addEventListener('input', (e) => App.Catalog.filterProductsForEdit(e.target.value));
-            DOMElements.btnOpenScannerNewProduct.addEventListener('click', () => App.Scanner.openScannerModal('scan'));
-            DOMElements.btnTakeNewPhoto.addEventListener('click', () => App.Scanner.openScannerModal('editPhoto'));
-            DOMElements.btnRotateEditPhoto.addEventListener('click', App.Catalog.rotateEditPhoto);
-            DOMElements.btnConfirmProductEdit.addEventListener('click', App.Catalog.confirmProductEdit);
-            DOMElements.btnHideProductEditDetails.addEventListener('click', App.Catalog.hideProductEditDetails);
-            
-            // Edit Modals general close
-            DOMElements.btnCloseResetModal.addEventListener('click', App.Catalog.closeResetModal);
-            DOMElements.btnCloseEditModal.addEventListener('click', App.Sales.closeEditModal);
-            DOMElements.btnConfirmUpdate.addEventListener('click', App.Sales.confirmUpdate);
-            DOMElements.btnCloseCatEditModal.addEventListener('click', App.Catalog.closeCatEditModal);
-            DOMElements.btnConfirmCatUpdate.addEventListener('click', App.Catalog.confirmCatUpdate);
-            DOMElements.btnCloseDeleteModal.addEventListener('click', App.Sales.closeDeleteModal);
-            DOMElements.btnCloseAddProductModal.addEventListener('click', App.Catalog.closeAddProductModal);
-            DOMElements.btnConfirmAddProduct.addEventListener('click', App.Catalog.confirmAddProduct);
-
-
-            // Delivery Tab
-            DOMElements.entregasDate.addEventListener('change', App.Delivery.renderEntregas);
-
-            // Bottom Nav
-            DOMElements.tabBtnProductos.addEventListener('click', (e) => App.UI.showTab('productos', e.target));
-            DOMElements.tabBtnOperaciones.addEventListener('click', (e) => App.UI.showTab('operaciones', e.target));
-            DOMElements.tabBtnEntregas.addEventListener('click', (e) => App.UI.showTab('entregas', e.target));
-            DOMElements.tabBtnControl.addEventListener('click', (e) => App.UI.showTab('control', e.target));
-            // DOMElements.tabBtnCalculator.addEventListener('click', App.Calculator.toggleCalculator); // Moved to App.Calculator.init()
-
-            // Finance Tab
-            DOMElements.subBtnFin.addEventListener('click', () => App.Finance.switchSubTab('finanzas'));
-            DOMElements.subBtnCat.addEventListener('click', () => App.Finance.switchSubTab('catalogo'));
-
-            // Event delegation for general scanner tienda suggestions click (applies to both pm-tienda-escaneo and ep-tienda-escaneo)
-            document.addEventListener('click', function(e) {
-                var item = e.target.closest('.sug-scan-item');
-                if (item) {
-                    const inputId = item.closest('.sug-box').previousElementSibling.id;
-                    document.getElementById(inputId).value = item.dataset.val || item.textContent.trim();
-                    document.getElementById(item.closest('.sug-box').id).classList.add('d-none');
-                    if (inputId === 'pm-tienda-escaneo' || inputId === 'ep-tienda-escaneo') {
-                        localStorage.setItem('yaute_scan_tienda', document.getElementById(inputId).value.toUpperCase());
-                    }
-                    return;
-                }
-                var sugScanBox = DOMElements.sugScanTienda;
-                var inpScan    = DOMElements.pmTiendaEscaneo;
-                if (sugScanBox && inpScan && !inpScan.contains(e.target) && !sugScanBox.contains(e.target)) {
-                    sugScanBox.classList.add('d-none');
-                }
-                var sugEditBox = DOMElements.sugEditTienda;
-                var inpEdit    = DOMElements.epTiendaEscaneo;
-                if (sugEditBox && inpEdit && !inpEdit.contains(e.target) && !sugEditBox.contains(e.target)) {
-                    sugEditBox.classList.add('d-none');
-                }
-            });
-
-            // Event delegation for finance product suggestions
-            document.addEventListener('click', function(e) {
-                var item = e.target.closest('.fin-prod-sug-item');
-                if (item) {
-                    var val = item.dataset.val || item.textContent.trim();
-                    finProduct = val;
-                    if (DOMElements.finProductInp) DOMElements.finProductInp.value = val;
-                    if (DOMElements.finProductSug) DOMElements.finProductSug.style.display = 'none';
-                    App.Finance.renderFinanceResults();
-                    return;
-                }
-                if (DOMElements.finProductSug && DOMElements.finProductInp && !DOMElements.finProductInp.contains(e.target) && !DOMElements.finProductSug.contains(e.target)) {
-                    DOMElements.finProductSug.style.display = 'none';
-                }
-            });
-
         });
 
         // Device orientation for scanner (less critical now with cropper)
