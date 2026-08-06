@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Yaute v36.40 - Sistema Completo — VERSION 36.56</title>
+    <title>Yaute v36.40 - Sistema Completo — VERSION 36.57</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2634,26 +2634,57 @@
                 let isDragging = false;
                 let offset = { x: 0, y: 0 };
 
-                DOMElements.calculatorHeader.addEventListener('mousedown', (e) => {
+                const startDrag = (clientX, clientY) => {
                     isDragging = true;
                     offset = {
-                        x: e.clientX - DOMElements.calculatorApp.getBoundingClientRect().left,
-                        y: e.clientY - DOMElements.calculatorApp.getBoundingClientRect().top
+                        x: clientX - DOMElements.calculatorApp.getBoundingClientRect().left,
+                        y: clientY - DOMElements.calculatorApp.getBoundingClientRect().top
                     };
                     DOMElements.calculatorApp.style.cursor = 'grabbing';
+                };
+
+                const doDrag = (clientX, clientY) => {
+                    if (!isDragging) return;
+                    DOMElements.calculatorApp.style.left = (clientX - offset.x) + 'px';
+                    DOMElements.calculatorApp.style.top = (clientY - offset.y) + 'px';
+                    DOMElements.calculatorApp.style.transform = 'none'; // Remove translateX(-50%)
+                };
+
+                const endDrag = () => {
+                    isDragging = false;
+                    DOMElements.calculatorApp.style.cursor = 'grab';
+                };
+
+                // Mouse events
+                DOMElements.calculatorHeader.addEventListener('mousedown', (e) => {
+                    startDrag(e.clientX, e.clientY);
                 });
 
                 document.addEventListener('mousemove', (e) => {
-                    if (!isDragging) return;
-                    e.preventDefault(); // Prevent text selection while dragging
-                    DOMElements.calculatorApp.style.left = (e.clientX - offset.x) + 'px';
-                    DOMElements.calculatorApp.style.top = (e.clientY - offset.y) + 'px';
-                    DOMElements.calculatorApp.style.transform = 'none'; // Remove translateX(-50%)
+                    doDrag(e.clientX, e.clientY);
                 });
 
                 document.addEventListener('mouseup', () => {
-                    isDragging = false;
-                    DOMElements.calculatorApp.style.cursor = 'grab';
+                    endDrag();
+                });
+
+                // Touch events
+                DOMElements.calculatorHeader.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 1) { // Only drag with one finger
+                        e.preventDefault(); // Prevent scrolling on touch start
+                        startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: false }); // Use passive: false to allow preventDefault
+
+                document.addEventListener('touchmove', (e) => {
+                    if (e.touches.length === 1) { // Only drag with one finger
+                        e.preventDefault(); // Prevent scrolling while dragging
+                        doDrag(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: false });
+
+                document.addEventListener('touchend', () => {
+                    endDrag();
                 });
 
                 App.Calculator.updateDisplay();
