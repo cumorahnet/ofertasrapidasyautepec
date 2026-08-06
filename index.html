@@ -742,9 +742,50 @@
 
         // Helper de coleccion - evita bug de slash en path
         const APP_ID = 'yaute-v1-shared';
+        const APP_IDS = ['yaute-v1-shared', 'yaute-v1', 'ofertas-rapidas-con-scanner', 'ofertas-rapidas'];
+        const collectionRefs = {};
+
+        function buildCollectionRef(name, appId) {
+            return db.collection('artifacts').doc(appId)
+                .collection('public').doc('data').collection(name);
+        }
+
+        function defaultCollectionRef(name) {
+            return buildCollectionRef(name, APP_ID);
+        }
+
         function col(name) {
-            return db.collection('artifacts').doc(APP_ID)
-                    .collection('public').doc('data').collection(name);
+            return collectionRefs[name] || defaultCollectionRef(name);
+        }
+
+        async function resolveCollectionRef(name) {
+            const candidates = [];
+            APP_IDS.forEach(appId => {
+                const refs = [
+                    buildCollectionRef(name, appId),
+                    db.collection('artifacts').doc(appId).collection('public').collection(name),
+                    db.collection('artifacts').doc(appId).collection(name),
+                    db.collection(name)
+                ];
+                refs.forEach(ref => {
+                    if (!candidates.some(c => c.path === ref.path)) candidates.push(ref);
+                });
+            });
+
+            for (const ref of candidates) {
+                try {
+                    const snap = await ref.limit(1).get();
+                    if (!snap.empty) {
+                        collectionRefs[name] = ref;
+                        return ref;
+                    }
+                } catch (err) {
+                    console.warn(`No se pudo probar la ruta ${ref.path}:`, err.message);
+                }
+            }
+
+            collectionRefs[name] = defaultCollectionRef(name);
+            return collectionRefs[name];
         }
 
         // --- GLOBAL STATE ---
@@ -1226,7 +1267,7 @@
 
         // --- GLOBAL DATA SYNC ---
         App.Data = {
-            startSync: () => {
+            startSync: async () => {
                 if (navigator.vibrate) navigator.vibrate(100);
 
                 if (!localStorage.getItem('yaute_key_v3310')) {
@@ -1237,27 +1278,37 @@
                 let colsReady = 0;
                 const TOTAL_COLS = 4;
 
-                ['sales', 'clients', 'stores', 'products'].forEach(name => {
-                    col(name).onSnapshot(snap => {
-                        window.state[name] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                        DOMElements.statusDot.style.background = 'var(--success)';
-                        DOMElements.statusDot.style.boxShadow  = '0 0 10px var(--success)';
+                const syncTasks = ['sales', 'clients', 'stores', 'products'].map(async name => {
+                    try {
+                        const ref = await resolveCollectionRef(name);
+                        ref.onSnapshot(snap => {
+                            window.state[name] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                            DOMElements.statusDot.style.background = 'var(--success)';
+                            DOMElements.statusDot.style.boxShadow  = '0 0 10px var(--success)';
 
-                        colsReady++;
-                        if (colsReady === 1) {
-                            clearTimeout(splashTimeout);
-                            App.UI.hideSplash();
-                        }
+                            colsReady++;
+                            if (colsReady === 1) {
+                                clearTimeout(splashTimeout);
+                                App.UI.hideSplash();
+                            }
 
-                        if (name === 'sales') { App.Delivery.renderEntregas(); App.Sales.renderCurrentStoreSales(); if (activeSubTab === 'finanzas') App.Finance.renderFinanceResults(); }
-                        if (name !== 'sales' && activeSubTab === 'catalogo') App.Catalog.renderControlListItems();
-                    }, err => {
-                        console.error('Sync:', name, err.message);
+                            if (name === 'sales') { App.Delivery.renderEntregas(); App.Sales.renderCurrentStoreSales(); if (activeSubTab === 'finanzas') App.Finance.renderFinanceResults(); }
+                            if (name !== 'sales' && activeSubTab === 'catalogo') App.Catalog.renderControlListItems();
+                        }, err => {
+                            console.error('Sync:', name, err.message);
+                            DOMElements.statusDot.style.background = '#ef4444';
+                            colsReady++;
+                            if (colsReady === 1) { clearTimeout(splashTimeout); App.UI.hideSplash(); }
+                        });
+                    } catch (err) {
+                        console.error('No se pudo iniciar sincronización de', name, err.message);
                         DOMElements.statusDot.style.background = '#ef4444';
                         colsReady++;
                         if (colsReady === 1) { clearTimeout(splashTimeout); App.UI.hideSplash(); }
-                    });
+                    }
                 });
+
+                await Promise.all(syncTasks);
 
                 // Autocomplete setup for sales tab
                 App.UI.setupAuto('in-tienda',   'sug-tienda',   'stores');

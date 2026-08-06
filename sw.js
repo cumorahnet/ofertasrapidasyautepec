@@ -2,7 +2,7 @@
    Scope: /ofertasrapidasyautepec/
 */
 
-const CACHE_NAME = 'yaute-v32';
+const CACHE_NAME = 'yaute-v33';
 
 const PRECACHE = [
   '/ofertasrapidasyautepec/',

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0",
+  "id": "session-20260806031127-b344e3",
+  "projectId": "ofertasrapidasyautepec",
+  "projectName": "ofertasrapidasyautepec",
+  "status": "active",
+  "startedAt": "2026-08-06T03:11:27.403Z",
+  "closedAt": null,
+  "durationMs": null,
+  "objective": "",
+  "modifiedFiles": [],
+  "changes": [],
+  "baseline": {
+    "CHANGELOG.md": {
+      "size": 720,
+      "mtimeMs": 1785983826298
+    },
+    "cors.json": {
+      "size": 138,
+      "mtimeMs": 1784259103056
+    },
+    "DECISIONS.md": {
+      "size": 180,
+      "mtimeMs": 1785983826301
+    },
+    "index.html": {
+      "size": 178342,
+      "mtimeMs": 1785983425922
+    },
+    "index.html.backup": {
+      "size": 178092,
+      "mtimeMs": 1785983425809
+    },
+    "index.pruebas-compartir-imagen.html": {
+      "size": 112469,
+      "mtimeMs": 1784259102717
+    },
+    "logo.png": {
+      "size": 411641,
+      "mtimeMs": 1780360483705
+    },
+    "manifest.json": {
+      "size": 697,
+      "mtimeMs": 1780360483706
+    },
+    "NEXT.md": {
+      "size": 316,
+      "mtimeMs": 1785983826299
+    },
+    "sw.js": {
+      "size": 2108,
+      "mtimeMs": 1784259103059
+    },
+    "version.json": {
+      "size": 32,
+      "mtimeMs": 1785983425920
+    }
+  }
+}
