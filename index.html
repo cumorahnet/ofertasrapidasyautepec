@@ -763,12 +763,11 @@
             APP_IDS.forEach(appId => {
                 const refs = [
                     buildCollectionRef(name, appId),
-                    db.collection('artifacts').doc(appId).collection('public').collection(name),
-                    db.collection('artifacts').doc(appId).collection(name),
-                    db.collection(name)
+                    db.collection(name),
+                    db.collection('artifacts').doc(appId).collection(name)
                 ];
                 refs.forEach(ref => {
-                    if (!candidates.some(c => c.path === ref.path)) candidates.push(ref);
+                    if (ref && !candidates.some(c => c.path === ref.path)) candidates.push(ref);
                 });
             });
 
@@ -1309,6 +1308,12 @@
                 });
 
                 await Promise.all(syncTasks);
+                setTimeout(() => {
+                    App.UI.setupAuto('in-tienda', 'sug-tienda', 'stores');
+                    App.UI.setupAuto('in-cliente', 'sug-cliente', 'clients');
+                    App.UI.setupAuto('in-producto', 'sug-producto', 'products');
+                    App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
+                }, 300);
 
                 // Autocomplete setup for sales tab
                 App.UI.setupAuto('in-tienda',   'sug-tienda',   'stores');
@@ -1330,37 +1335,58 @@
 
         // --- UI ELEMENTS LOGIC (Autocomplete, Tab Management) ---
         App.UI.setupAuto = (inpId, boxId, key) => {
-            const inp = DOMElements[inpId];
-            const box = DOMElements[boxId];
+            const inp = DOMElements[inpId] || document.getElementById(inpId);
+            const box = DOMElements[boxId] || document.getElementById(boxId);
             if (!inp || !box) return;
-            inp.addEventListener('input', () => {
-                const val = inp.value.toUpperCase();
+            if (inp.dataset.autocompleteBound === '1') return;
+            inp.dataset.autocompleteBound = '1';
+
+            const renderSuggestions = () => {
+                const val = (inp.value || '').trim().toUpperCase();
                 if (inpId === 'in-tienda') App.Sales.renderCurrentStoreSales();
-                if (!val) { box.classList.add('d-none'); return; }
+                if (!val) { box.innerHTML = ''; box.classList.add('d-none'); return; }
+
                 const filtered = (window.state[key] || [])
                     .map(x => (x.nombre || '').toUpperCase())
-                    .filter(s => s.includes(val)).slice(0, 5);
+                    .filter(s => s.includes(val))
+                    .slice(0, 8);
+
+                if (!filtered.length) {
+                    box.innerHTML = '';
+                    box.classList.add('d-none');
+                    return;
+                }
+
                 box.innerHTML = filtered.map(s => `<div class="sug-item" data-val="${s}">${s}</div>`).join('');
-                box.classList.toggle('d-none', filtered.length === 0);
-            });
+                box.classList.remove('d-none');
+                box.style.display = 'block';
+            };
+
+            inp.addEventListener('input', renderSuggestions);
+            inp.addEventListener('focus', renderSuggestions);
+
             box.addEventListener('click', e => {
                 const it = e.target.closest('.sug-item'); if (!it) return;
-                const val = it.dataset.val.trim();
-                inp.value = val; box.classList.add('d-none');
+                const val = (it.dataset.val || it.textContent || '').trim();
+                inp.value = val; box.classList.add('d-none'); box.style.display = 'none';
                 if (inpId === 'in-tienda') App.Sales.renderCurrentStoreSales();
                 if (key === 'products') {
-                    const p = window.state.products.find(x => (x.nombre || '').toUpperCase() === val);
-                    if (p && inpId === 'in-producto') { // Only for sales product input
-                        DOMElements.inCosto.value  = p.costo  || 0;
-                        DOMElements.inPrecio.value = p.precio || 0;
+                    const p = (window.state.products || []).find(x => (x.nombre || '').toUpperCase() === val.toUpperCase());
+                    if (p && inpId === 'in-producto') {
+                        DOMElements.inCosto.value  = p.costo ?? 0;
+                        DOMElements.inPrecio.value = p.precio ?? 0;
                     }
                 }
                 if (key === 'stores' && inpId === 'ep-tienda-escaneo') {
                     localStorage.setItem('yaute_scan_tienda', val.toUpperCase());
                 }
             });
+
             document.addEventListener('click', e => {
-                if (!inp.contains(e.target) && !box.contains(e.target)) box.classList.add('d-none');
+                if (!inp.contains(e.target) && !box.contains(e.target)) {
+                    box.classList.add('d-none');
+                    box.style.display = 'none';
+                }
             });
         };
 
@@ -2876,6 +2902,11 @@
         // --- GLOBAL EVENT LISTENERS ---
         document.addEventListener('DOMContentLoaded', () => {
             cacheDOMElements(); // Cache DOM elements first
+
+            App.UI.setupAuto('in-tienda', 'sug-tienda', 'stores');
+            App.UI.setupAuto('in-cliente', 'sug-cliente', 'clients');
+            App.UI.setupAuto('in-producto', 'sug-producto', 'products');
+            App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
 
             App.UI.initGlobalListeners();
             App.Sales.initSalesFormListeners();
