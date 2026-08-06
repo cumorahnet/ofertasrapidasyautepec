@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Yaute v36.40 - Sistema Completo — VERSION 36.61</title>
+    <title>Yaute v36.40 - Sistema Completo — VERSION 36.62</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -265,7 +265,7 @@
 
     <!-- SVG genérico para el logo, para el atributo onerror -->
     <script>
-        const fallbackLogoSVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjIyIiBmaWxsPSIjMGYxNzJhIi8+PHRleHQgeD0iNjAiIHk9IjcyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0MCIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0iIzNiODJmNiI+T1JZPC90ZXh0Pjwvc3ZnPg==";
+        const fallbackLogoSVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjIyIiBmaWxsPSIjMGYxNzJhIi8+PHRleHQgeD0iNjAiIHk9IjcyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0MCIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0iIzNiODJmNiI+T1JZPC90ZXh0Pjwvc3ZnPg==";
     </script>
 
     <div id="splash-screen">
@@ -1252,13 +1252,13 @@
                         const val = finItem.dataset.val || finItem.textContent.trim();
                         finProduct = val;
                         if (DOMElements.finProductInp) DOMElements.finProductInp.value = val;
-                        if (DOMElements.finProductSug) DOMElements.finProductSug.style.display = 'none';
+                        if (DOMElements.finProductSug) DOMElements.finProductSug.classList.add('d-none'); // Usar clase d-none
                         App.Finance.renderFinanceResults();
                         return;
                     }
                     // Hide finance product suggestion box if click outside
                     if (DOMElements.finProductSug && DOMElements.finProductInp && !DOMElements.finProductInp.contains(e.target) && !DOMElements.finProductSug.contains(e.target)) {
-                        DOMElements.finProductSug.style.display = 'none';
+                        DOMElements.finProductSug.classList.add('d-none'); // Usar clase d-none
                     }
                 });
 
@@ -1314,6 +1314,7 @@
                     App.UI.setupAuto('in-cliente', 'sug-cliente', 'clients');
                     App.UI.setupAuto('in-producto', 'sug-producto', 'products');
                     App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
+                    App.UI.setupAuto('product-search-input', 'sug-product-edit', 'products'); // Asegurar que este se inicialice
                 }, 300);
 
                 // Autocomplete setup for sales tab
@@ -1359,8 +1360,7 @@
                 }
 
                 box.innerHTML = filtered.map(s => `<div class="sug-item" data-val="${s}">${s}</div>`).join('');
-                box.classList.remove('d-none');
-                box.style.display = 'block';
+                box.classList.remove('d-none'); // Eliminar display:block redundante
             };
 
             inp.addEventListener('input', renderSuggestions);
@@ -1369,13 +1369,19 @@
             box.addEventListener('click', e => {
                 const it = e.target.closest('.sug-item'); if (!it) return;
                 const val = (it.dataset.val || it.textContent || '').trim();
-                inp.value = val; box.classList.add('d-none'); box.style.display = 'none';
-                if (inpId === 'in-tienda') App.Sales.renderCurrentStoreSales();
-                if (key === 'products') {
+                inp.value = val; 
+                box.classList.add('d-none'); // Usar clase d-none
+                if (inpId === 'in-tienda') {
+                    App.Sales.renderCurrentStoreSales();
+                } else if (key === 'products') {
                     const p = (window.state.products || []).find(x => (x.nombre || '').toUpperCase() === val.toUpperCase());
-                    if (p && inpId === 'in-producto') {
-                        DOMElements.inCosto.value  = p.costo ?? 0;
-                        DOMElements.inPrecio.value = p.precio ?? 0;
+                    if (p) {
+                        if (inpId === 'in-producto') {
+                            DOMElements.inCosto.value  = p.costo ?? 0;
+                            DOMElements.inPrecio.value = p.precio ?? 0;
+                        } else if (inpId === 'product-search-input') {
+                            App.Catalog.selectProductForEdit(p.id); // Llamar a la función específica para edición
+                        }
                     }
                 }
                 if (key === 'stores' && inpId === 'ep-tienda-escaneo') {
@@ -1385,8 +1391,7 @@
 
             document.addEventListener('click', e => {
                 if (!inp.contains(e.target) && !box.contains(e.target)) {
-                    box.classList.add('d-none');
-                    box.style.display = 'none';
+                    box.classList.add('d-none'); // Usar clase d-none
                 }
             });
         };
@@ -1810,15 +1815,7 @@
                     DOMElements.sugProductEdit.classList.remove('d-none');
                     DOMElements.noProductFoundMsg.style.display = 'none';
 
-                    // Use event delegation for dynamically generated sug-items
-                    DOMElements.sugProductEdit.addEventListener('click', (e) => {
-                        const it = e.target.closest('.sug-item');
-                        if (it) {
-                            DOMElements.productSearchInput.value = it.dataset.val || it.textContent.trim();
-                            App.Catalog.selectProductForEdit(it.dataset.id);
-                            DOMElements.sugProductEdit.classList.add('d-none');
-                        }
-                    }, { once: true }); // Listener only for this set of suggestions
+                    // Se eliminó el listener específico con {once:true} ya que el listener general de setupAuto lo maneja.
                 }
             },
             selectProductForEdit: (productId) => {
@@ -2003,7 +2000,7 @@
                                 class="form-control form-control-sm text-uppercase"
                                 placeholder="BUSCAR PRODUCTO..."
                                 autocomplete="off">
-                            <div id="fin-product-sug" style="position:absolute; top:100%; left:0; right:0; background:white; border-radius:10px; max-height:180px; overflow-y:auto; z-index:3000; border:1px solid #e2e8f0; box-shadow:0 8px 20px rgba(0,0,0,0.12); display:none;"></div>
+                            <div id="fin-product-sug" class="sug-box d-none" style="position:absolute; top:100%; left:0; right:0; background:white; border-radius:10px; max-height:180px; overflow-y:auto; z-index:3000; border:1px solid #e2e8f0; box-shadow:0 8px 20px rgba(0,0,0,0.12);"></div>
                         </div>` : ''}
                     </div>
                     <div id="finance-results"></div>`;
@@ -2108,17 +2105,17 @@
                 const sug = DOMElements.finProductSug;
                 if (!sug) return;
                 const q = val.toUpperCase();
-                if (!q) { sug.style.display = 'none'; App.Finance.renderFinanceResults(); return; }
+                if (!q) { sug.classList.add('d-none'); App.Finance.renderFinanceResults(); return; } // Usar clase d-none
 
                 const productos = [...new Set(window.state.sales.map(s => (s.producto||'').toUpperCase()))]
                     .filter(p => p.includes(q)).sort().slice(0, 8);
 
-                if (!productos.length) { sug.style.display = 'none'; App.Finance.renderFinanceResults(); return; }
+                if (!productos.length) { sug.classList.add('d-none'); App.Finance.renderFinanceResults(); return; } // Usar clase d-none
 
                 sug.innerHTML = productos.map(p =>
                     `<div class="sug-item fin-prod-sug-item" data-val="${p.replace(/"/g,'&quot;')}">${p}</div>`
                 ).join('');
-                sug.style.display = 'block';
+                sug.classList.remove('d-none'); // Usar clase d-none
                 App.Finance.renderFinanceResults();
             }
         };
@@ -2908,6 +2905,7 @@
             App.UI.setupAuto('in-cliente', 'sug-cliente', 'clients');
             App.UI.setupAuto('in-producto', 'sug-producto', 'products');
             App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
+            App.UI.setupAuto('product-search-input', 'sug-product-edit', 'products'); // Inicializar también este autocomplete
 
             App.UI.initGlobalListeners();
             App.Sales.initSalesFormListeners();
