@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Yaute v36.40 - Sistema Completo — VERSION 36.58</title>
+    <title>Yaute v36.40 - Sistema Completo — VERSION 36.60</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1563,7 +1563,7 @@
                 const canvas = await html2canvas(DOMElements.ticketRender, { scale:2, backgroundColor:'#ffffff' });
                 canvas.toBlob(async b => {
                     const file = new File([b], 'Ticket.png', { type:'image/png' });
-                    const msg  = `hola *${pName}* te envío tu cuenta, gracias por tu preferencia`;
+                    const msg  = `hola *${pName}* te envío tu cuenta, gracias por su preferencia`;
                     if (navigator.share) try { await navigator.share({ files:[file], title:'Nota Yaute', text:msg }); } catch(e) {}
                     else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
                 }, 'image/png');
@@ -2657,6 +2657,10 @@
 
                 // Mouse events
                 DOMElements.calculatorHeader.addEventListener('mousedown', (e) => {
+                    // Check if the click target is one of the buttons or their descendants
+                    if (e.target.closest('#btn-minimize-calculator') || e.target.closest('#btn-close-calculator')) {
+                        return; // Let the button's click handler fire
+                    }
                     startDrag(e.clientX, e.clientY);
                 });
 
@@ -2671,7 +2675,15 @@
                 // Touch events
                 DOMElements.calculatorHeader.addEventListener('touchstart', (e) => {
                     if (e.touches.length === 1) { // Only drag with one finger
-                        e.preventDefault(); // Prevent scrolling on touch start
+                        // Check if the touch target is one of the buttons or their descendants
+                        if (e.target.closest('#btn-minimize-calculator') || e.target.closest('#btn-close-calculator')) {
+                            // If a button is clicked, return immediately without preventing default
+                            // This allows the button's own click listener to fire normally.
+                            return;
+                        }
+                        // If it's not a button, then it's a drag on the header itself,
+                        // so prevent default to stop scrolling and initiate drag.
+                        e.preventDefault();
                         startDrag(e.touches[0].clientX, e.touches[0].clientY);
                     }
                 }, { passive: false }); // Use passive: false to allow preventDefault
