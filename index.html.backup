@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Yaute v36.40 - Sistema Completo — VERSION 36.59</title>
+    <title>Yaute v36.40 - Sistema Completo — VERSION 36.60</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -742,9 +742,49 @@
 
         // Helper de coleccion - evita bug de slash en path
         const APP_ID = 'yaute-v1-shared';
+        const APP_IDS = ['yaute-v1-shared', 'yaute-v1', 'ofertas-rapidas-con-scanner', 'ofertas-rapidas'];
+        const collectionRefs = {};
+
+        function buildCollectionRef(name, appId) {
+            return db.collection('artifacts').doc(appId)
+                .collection('public').doc('data').collection(name);
+        }
+
+        function defaultCollectionRef(name) {
+            return buildCollectionRef(name, APP_ID);
+        }
+
         function col(name) {
-            return db.collection('artifacts').doc(APP_ID)
-                    .collection('public').doc('data').collection(name);
+            return collectionRefs[name] || defaultCollectionRef(name);
+        }
+
+        async function resolveCollectionRef(name) {
+            const candidates = [];
+            APP_IDS.forEach(appId => {
+                const refs = [
+                    buildCollectionRef(name, appId),
+                    db.collection(name),
+                    db.collection('artifacts').doc(appId).collection(name)
+                ];
+                refs.forEach(ref => {
+                    if (ref && !candidates.some(c => c.path === ref.path)) candidates.push(ref);
+                });
+            });
+
+            for (const ref of candidates) {
+                try {
+                    const snap = await ref.limit(1).get();
+                    if (!snap.empty) {
+                        collectionRefs[name] = ref;
+                        return ref;
+                    }
+                } catch (err) {
+                    console.warn(`No se pudo probar la ruta ${ref.path}:`, err.message);
+                }
+            }
+
+            collectionRefs[name] = defaultCollectionRef(name);
+            return collectionRefs[name];
         }
 
         // --- GLOBAL STATE ---
@@ -1226,7 +1266,7 @@
 
         // --- GLOBAL DATA SYNC ---
         App.Data = {
-            startSync: () => {
+            startSync: async () => {
                 if (navigator.vibrate) navigator.vibrate(100);
 
                 if (!localStorage.getItem('yaute_key_v3310')) {
@@ -1237,27 +1277,43 @@
                 let colsReady = 0;
                 const TOTAL_COLS = 4;
 
-                ['sales', 'clients', 'stores', 'products'].forEach(name => {
-                    col(name).onSnapshot(snap => {
-                        window.state[name] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                        DOMElements.statusDot.style.background = 'var(--success)';
-                        DOMElements.statusDot.style.boxShadow  = '0 0 10px var(--success)';
+                const syncTasks = ['sales', 'clients', 'stores', 'products'].map(async name => {
+                    try {
+                        const ref = await resolveCollectionRef(name);
+                        ref.onSnapshot(snap => {
+                            window.state[name] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                            DOMElements.statusDot.style.background = 'var(--success)';
+                            DOMElements.statusDot.style.boxShadow  = '0 0 10px var(--success)';
 
-                        colsReady++;
-                        if (colsReady === 1) {
-                            clearTimeout(splashTimeout);
-                            App.UI.hideSplash();
-                        }
+                            colsReady++;
+                            if (colsReady === 1) {
+                                clearTimeout(splashTimeout);
+                                App.UI.hideSplash();
+                            }
 
-                        if (name === 'sales') { App.Delivery.renderEntregas(); App.Sales.renderCurrentStoreSales(); if (activeSubTab === 'finanzas') App.Finance.renderFinanceResults(); }
-                        if (name !== 'sales' && activeSubTab === 'catalogo') App.Catalog.renderControlListItems();
-                    }, err => {
-                        console.error('Sync:', name, err.message);
+                            if (name === 'sales') { App.Delivery.renderEntregas(); App.Sales.renderCurrentStoreSales(); if (activeSubTab === 'finanzas') App.Finance.renderFinanceResults(); }
+                            if (name !== 'sales' && activeSubTab === 'catalogo') App.Catalog.renderControlListItems();
+                        }, err => {
+                            console.error('Sync:', name, err.message);
+                            DOMElements.statusDot.style.background = '#ef4444';
+                            colsReady++;
+                            if (colsReady === 1) { clearTimeout(splashTimeout); App.UI.hideSplash(); }
+                        });
+                    } catch (err) {
+                        console.error('No se pudo iniciar sincronización de', name, err.message);
                         DOMElements.statusDot.style.background = '#ef4444';
                         colsReady++;
                         if (colsReady === 1) { clearTimeout(splashTimeout); App.UI.hideSplash(); }
-                    });
+                    }
                 });
+
+                await Promise.all(syncTasks);
+                setTimeout(() => {
+                    App.UI.setupAuto('in-tienda', 'sug-tienda', 'stores');
+                    App.UI.setupAuto('in-cliente', 'sug-cliente', 'clients');
+                    App.UI.setupAuto('in-producto', 'sug-producto', 'products');
+                    App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
+                }, 300);
 
                 // Autocomplete setup for sales tab
                 App.UI.setupAuto('in-tienda',   'sug-tienda',   'stores');
@@ -1279,37 +1335,58 @@
 
         // --- UI ELEMENTS LOGIC (Autocomplete, Tab Management) ---
         App.UI.setupAuto = (inpId, boxId, key) => {
-            const inp = DOMElements[inpId];
-            const box = DOMElements[boxId];
+            const inp = DOMElements[inpId] || document.getElementById(inpId);
+            const box = DOMElements[boxId] || document.getElementById(boxId);
             if (!inp || !box) return;
-            inp.addEventListener('input', () => {
-                const val = inp.value.toUpperCase();
+            if (inp.dataset.autocompleteBound === '1') return;
+            inp.dataset.autocompleteBound = '1';
+
+            const renderSuggestions = () => {
+                const val = (inp.value || '').trim().toUpperCase();
                 if (inpId === 'in-tienda') App.Sales.renderCurrentStoreSales();
-                if (!val) { box.classList.add('d-none'); return; }
+                if (!val) { box.innerHTML = ''; box.classList.add('d-none'); return; }
+
                 const filtered = (window.state[key] || [])
                     .map(x => (x.nombre || '').toUpperCase())
-                    .filter(s => s.includes(val)).slice(0, 5);
+                    .filter(s => s.includes(val))
+                    .slice(0, 8);
+
+                if (!filtered.length) {
+                    box.innerHTML = '';
+                    box.classList.add('d-none');
+                    return;
+                }
+
                 box.innerHTML = filtered.map(s => `<div class="sug-item" data-val="${s}">${s}</div>`).join('');
-                box.classList.toggle('d-none', filtered.length === 0);
-            });
+                box.classList.remove('d-none');
+                box.style.display = 'block';
+            };
+
+            inp.addEventListener('input', renderSuggestions);
+            inp.addEventListener('focus', renderSuggestions);
+
             box.addEventListener('click', e => {
                 const it = e.target.closest('.sug-item'); if (!it) return;
-                const val = it.dataset.val.trim();
-                inp.value = val; box.classList.add('d-none');
+                const val = (it.dataset.val || it.textContent || '').trim();
+                inp.value = val; box.classList.add('d-none'); box.style.display = 'none';
                 if (inpId === 'in-tienda') App.Sales.renderCurrentStoreSales();
                 if (key === 'products') {
-                    const p = window.state.products.find(x => (x.nombre || '').toUpperCase() === val);
-                    if (p && inpId === 'in-producto') { // Only for sales product input
-                        DOMElements.inCosto.value  = p.costo  || 0;
-                        DOMElements.inPrecio.value = p.precio || 0;
+                    const p = (window.state.products || []).find(x => (x.nombre || '').toUpperCase() === val.toUpperCase());
+                    if (p && inpId === 'in-producto') {
+                        DOMElements.inCosto.value  = p.costo ?? 0;
+                        DOMElements.inPrecio.value = p.precio ?? 0;
                     }
                 }
                 if (key === 'stores' && inpId === 'ep-tienda-escaneo') {
                     localStorage.setItem('yaute_scan_tienda', val.toUpperCase());
                 }
             });
+
             document.addEventListener('click', e => {
-                if (!inp.contains(e.target) && !box.contains(e.target)) box.classList.add('d-none');
+                if (!inp.contains(e.target) && !box.contains(e.target)) {
+                    box.classList.add('d-none');
+                    box.style.display = 'none';
+                }
             });
         };
 
@@ -1563,7 +1640,7 @@
                 const canvas = await html2canvas(DOMElements.ticketRender, { scale:2, backgroundColor:'#ffffff' });
                 canvas.toBlob(async b => {
                     const file = new File([b], 'Ticket.png', { type:'image/png' });
-                    const msg  = `hola *${pName}* te envío tu cuenta, gracias por tu preferencia`;
+                    const msg  = `hola *${pName}* te envío tu cuenta, gracias por su preferencia`;
                     if (navigator.share) try { await navigator.share({ files:[file], title:'Nota Yaute', text:msg }); } catch(e) {}
                     else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
                 }, 'image/png');
@@ -2677,9 +2754,13 @@
                     if (e.touches.length === 1) { // Only drag with one finger
                         // Check if the touch target is one of the buttons or their descendants
                         if (e.target.closest('#btn-minimize-calculator') || e.target.closest('#btn-close-calculator')) {
-                            return; // Do not preventDefault, let button handle its touch/click
+                            // If a button is clicked, return immediately without preventing default
+                            // This allows the button's own click listener to fire normally.
+                            return;
                         }
-                        e.preventDefault(); // Prevent scrolling on touch start if dragging header itself
+                        // If it's not a button, then it's a drag on the header itself,
+                        // so prevent default to stop scrolling and initiate drag.
+                        e.preventDefault();
                         startDrag(e.touches[0].clientX, e.touches[0].clientY);
                     }
                 }, { passive: false }); // Use passive: false to allow preventDefault
@@ -2821,6 +2902,11 @@
         // --- GLOBAL EVENT LISTENERS ---
         document.addEventListener('DOMContentLoaded', () => {
             cacheDOMElements(); // Cache DOM elements first
+
+            App.UI.setupAuto('in-tienda', 'sug-tienda', 'stores');
+            App.UI.setupAuto('in-cliente', 'sug-cliente', 'clients');
+            App.UI.setupAuto('in-producto', 'sug-producto', 'products');
+            App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
 
             App.UI.initGlobalListeners();
             App.Sales.initSalesFormListeners();

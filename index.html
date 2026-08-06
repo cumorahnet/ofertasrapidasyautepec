@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Yaute v36.40 - Sistema Completo — VERSION 36.60</title>
+    <title>Yaute v36.40 - Sistema Completo — VERSION 36.61</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,8 +32,9 @@
         }
         
         /* Base / Layout */
-        html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(--bg); }
-        body { display:flex; flex-direction:column; font-family:'Inter',system-ui,sans-serif; color:#1e293b; }
+        /* MODIFICACIÓN: Se elimina 'overflow:hidden' de html y se pasa 'overflow-y:auto' al body para permitir el scroll general */
+        html { height:100%; margin:0; padding:0; background:var(--bg); }
+        body { display:flex; flex-direction:column; font-family:'Inter',system-ui,sans-serif; color:#1e293b; height:100%; margin:0; padding:0; overflow-y:auto; }
         main { flex:1; overflow-y:auto; padding:15px; padding-bottom:120px; }
 
         /* SPLASH SCREEN */

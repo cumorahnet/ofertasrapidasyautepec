@@ -1,5 +1,27 @@
 # CHANGELOG
 
+<!-- cdc-session:session-20260806031127-b344e3 -->
+## Sesión 05/08/2026, 09:46 p.m.
+
+### Resumen
+
+Se cerró una sesión de trabajo del proyecto ofertasrapidasyautepec. Se detectaron 2 cambio(s): 0 creado(s), 2 modificado(s) y 0 eliminado(s).
+
+### Cambios
+
+- index.html
+- sw.js
+
+### Riesgos
+
+- Se modificó código fuente sin cambios detectados en archivos de prueba. Verifica la cobertura antes de cerrar el trabajo.
+
+### Próximo paso
+
+- Revisar y resolver los riesgos detectados en este cierre.
+- Ejecutar las pruebas automatizadas y validar el comportamiento afectado.
+- Revisar el diff y preparar un commit descriptivo.
+
 <!-- cdc-session:session-20260805231236-c9af60 -->
 ## Sesión 05/08/2026, 08:36 p.m.
 
