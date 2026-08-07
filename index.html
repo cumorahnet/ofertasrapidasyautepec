@@ -1774,7 +1774,9 @@
                 catEditRef = { type, item };
                 const c = DOMElements.catEditFields;
                 if (type === 'products') {
-                    c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control mb-3 text-uppercase" value="${item.nombre}"><div class="row g-2"><div class="col-6"><label class="text-uppercase small fw-bold">Costo</label><input type="number" id="cat-ed-costo" class="form-control" value="${item.costo||0}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Venta</label><input type="number" id="cat-ed-precio" class="form-control" value="${item.precio||0}"></div></div>`;
+                    c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control mb-3 text-uppercase" value="${item.nombre}">` +
+                        `<div class="row g-2 mb-3"><div class="col-6"><label class="text-uppercase small fw-bold">Costo</label><input type="number" id="cat-ed-costo" class="form-control" value="${item.costo||0}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Venta</label><input type="number" id="cat-ed-precio" class="form-control" value="${item.precio||0}"></div></div>` +
+                        `<div class="row g-2 mb-3"><div class="col-6"><label class="text-uppercase small fw-bold">Fecha escaneo</label><input type="date" id="cat-ed-fecha-escaneo" class="form-control" value="${item.fechaEscaneo || ''}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Tienda escaneo</label><input type="text" id="cat-ed-tienda-escaneo" class="form-control text-uppercase" value="${item.tiendaEscaneo || ''}"></div></div>`;
                 } else {
                     c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control text-uppercase" value="${item.nombre}">`;
                 }
@@ -1787,15 +1789,29 @@
                 if (!newName) return App.UI.toast("Error", "danger");
                 const costVal  = parseFloat(document.getElementById('cat-ed-costo')?.value)  || 0;
                 const priceVal = parseFloat(document.getElementById('cat-ed-precio')?.value) || 0;
+                const fechaEscaneo = document.getElementById('cat-ed-fecha-escaneo')?.value || '';
+                const tiendaEscaneo = document.getElementById('cat-ed-tienda-escaneo')?.value.trim().toUpperCase() || '';
                 const fiveDaysAgo = Date.now() - (5 * 24 * 60 * 60 * 1000);
 
-                await col(type).doc(item.id).update({ nombre:newName, costo:costVal, precio:priceVal });
+                const updatePayload = { nombre:newName };
+                if (type === 'products') {
+                    updatePayload.costo = costVal;
+                    updatePayload.precio = priceVal;
+                    updatePayload.fechaEscaneo = fechaEscaneo;
+                    updatePayload.tiendaEscaneo = tiendaEscaneo;
+                }
+
+                await col(type).doc(item.id).update(updatePayload);
 
                 const field = { products:'producto', clients:'cliente', stores:'tienda' }[type];
                 const matching = window.state.sales.filter(s => (s[field]||'').toUpperCase() === item.nombre.toUpperCase() && (s.timestamp||0) > fiveDaysAgo);
                 for (const s of matching) {
                     const upd = { [field]: newName };
-                    if (type === 'products') { upd.costo=costVal; upd.precio = s.cliente==='CRISTO' ? costVal : priceVal; upd.total = s.cantidad * upd.precio; }
+                    if (type === 'products') {
+                        upd.costo = costVal;
+                        upd.precio = s.cliente === 'CRISTO' ? costVal : priceVal;
+                        upd.total = s.cantidad * upd.precio;
+                    }
                     await col('sales').doc(s.id).update(upd);
                 }
                 App.UI.toast("Sincronizado "); App.Catalog.closeCatEditModal();
