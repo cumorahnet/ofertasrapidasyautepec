@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "projectId": "ofertasrapidasyautepec",
+  "updatedAt": "2026-08-06T06:03:37.684Z",
+  "entries": [
+    {
+      "id": "mem-20260806060337-c7fa11",
+      "type": "decision",
+      "title": "Decisión registrada: cambio primero producto y luego marca",
+      "content": "cambio primero producto y luego marca",
+      "status": "active",
+      "tags": [
+        "sesión",
+        "decisión"
+      ],
+      "source": {
+        "type": "intelligent-closure",
+        "reference": "session-20260805231236-c9af60:memory-suggestion-20260805231236-c9af60-1"
+      },
+      "supersedes": null,
+      "supersededBy": null,
+      "createdAt": "2026-08-06T06:03:37.684Z",
+      "updatedAt": "2026-08-06T06:03:37.684Z",
+      "archivedAt": null
+    }
+  ]
+}

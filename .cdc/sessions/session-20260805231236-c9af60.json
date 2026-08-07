@@ -121,9 +121,9 @@
           "type": "intelligent-closure",
           "reference": "session-20260805231236-c9af60"
         },
-        "reviewStatus": "pending",
-        "reviewedAt": null,
-        "memoryEntryId": null
+        "reviewStatus": "approved",
+        "reviewedAt": "2026-08-06T06:03:37.684Z",
+        "memoryEntryId": "mem-20260806060337-c7fa11"
       }
     ],
     "metrics": {
