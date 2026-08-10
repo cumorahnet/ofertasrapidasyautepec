@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Yaute v36.40 - Sistema Completo — VERSION 36.61</title>
+    <title id="page-title">Yaute v36.40 - Sistema Completo — VERSION 36.62</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -265,13 +265,13 @@
 
     <!-- SVG genérico para el logo, para el atributo onerror -->
     <script>
-        const fallbackLogoSVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjIyIiBmaWxsPSIjMGYxNzJhIi8+PHRleHQgeD0iNjAiIHk9IjcyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0MCIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0iIzNiODJmNiI+T1JZPC90ZXh0Pjwvc3ZnPg==";
+        const fallbackLogoSVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjIyIiBmaWxsPSIjMGYxNzJhIi8+PHRleHQgeD0iNjAiIHk9IjcyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0MCIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0iIzNiODJmNiI+T1JZPC90ZXh0Pjwvc3ZnPg==";
     </script>
 
     <div id="splash-screen">
         <img src="logo.png" alt="Yaute Logo" style="width:100px; height:100px; object-fit:contain; border-radius:18px; margin-bottom:16px;" onerror="this.src=fallbackLogoSVG; this.onerror=null;">
         <div class="splash-loader"></div>
-        <div style="margin-top:20px; font-size:0.8rem; font-weight:900; letter-spacing:2px; color:var(--primary);">VERSIÓN 36.57</div>
+        <div id="splash-version" style="margin-top:20px; font-size:0.8rem; font-weight:900; letter-spacing:2px; color:var(--primary);">VERSIÓN 36.57</div>
     </div>
 
     <div id="toast-alert"></div>
@@ -472,7 +472,7 @@
                 <div id="status-dot" class="status-dot" style="background:orange;"></div>
             </div>
             <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
-                <span class="version-badge">v36.57</span>
+                <span id="header-version-badge" class="version-badge">v36.57</span>
                 <button id="btn-install-pwa" 
                     style="display:none; background:rgba(59,130,246,0.25); border:1px solid rgba(59,130,246,0.5); color:white; border-radius:50px; padding:3px 12px; font-size:0.62rem; font-weight:800; cursor:pointer; align-items:center; gap:5px;">
                     <i class="fas fa-download"></i> INSTALAR APP
@@ -1164,6 +1164,29 @@
                 clearTimeout(el._t);
                 el._t = setTimeout(() => el.style.display = 'none', 3000);
             },
+            syncVersionFromFile: async () => {
+                try {
+                    const response = await fetch('version.json');
+                    if (!response.ok) throw new Error('No se pudo cargar version.json');
+                    const data = await response.json();
+                    const mayor = parseInt(data.mayor, 10) || 0;
+                    const menor = parseInt(data.menor, 10) || 0;
+                    const version = `${mayor}.${menor}`;
+                    const titleEl = document.getElementById('page-title');
+                    const splashVersionEl = document.getElementById('splash-version');
+                    const headerVersionEl = document.getElementById('header-version-badge');
+                    if (titleEl) {
+                        const baseTitle = titleEl.textContent
+                            .replace(/v\d+\.\d+/, `v${version}`)
+                            .replace(/VERSION \d+\.\d+/, `VERSION ${version}`);
+                        titleEl.textContent = baseTitle;
+                    }
+                    if (splashVersionEl) splashVersionEl.textContent = `VERSIÓN ${version}`;
+                    if (headerVersionEl) headerVersionEl.textContent = `v${version}`;
+                } catch (err) {
+                    console.warn('Error sincronizando versión:', err.message);
+                }
+            },
             hideSplash: () => {
                 const splash = DOMElements.splashScreen;
                 if (!splash) return;
@@ -1252,13 +1275,13 @@
                         const val = finItem.dataset.val || finItem.textContent.trim();
                         finProduct = val;
                         if (DOMElements.finProductInp) DOMElements.finProductInp.value = val;
-                        if (DOMElements.finProductSug) DOMElements.finProductSug.style.display = 'none';
+                        if (DOMElements.finProductSug) DOMElements.finProductSug.classList.add('d-none'); // Usar clase d-none
                         App.Finance.renderFinanceResults();
                         return;
                     }
                     // Hide finance product suggestion box if click outside
                     if (DOMElements.finProductSug && DOMElements.finProductInp && !DOMElements.finProductInp.contains(e.target) && !DOMElements.finProductSug.contains(e.target)) {
-                        DOMElements.finProductSug.style.display = 'none';
+                        DOMElements.finProductSug.classList.add('d-none'); // Usar clase d-none
                     }
                 });
 
@@ -1314,6 +1337,7 @@
                     App.UI.setupAuto('in-cliente', 'sug-cliente', 'clients');
                     App.UI.setupAuto('in-producto', 'sug-producto', 'products');
                     App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
+                    App.UI.setupAuto('product-search-input', 'sug-product-edit', 'products'); // Asegurar que este se inicialice
                 }, 300);
 
                 // Autocomplete setup for sales tab
@@ -1331,6 +1355,7 @@
                 });
 
                 App.Calculator.init(); // Initialize the calculator
+                App.UI.syncVersionFromFile();
             }
         };
 
@@ -1359,8 +1384,7 @@
                 }
 
                 box.innerHTML = filtered.map(s => `<div class="sug-item" data-val="${s}">${s}</div>`).join('');
-                box.classList.remove('d-none');
-                box.style.display = 'block';
+                box.classList.remove('d-none'); // Eliminar display:block redundante
             };
 
             inp.addEventListener('input', renderSuggestions);
@@ -1369,13 +1393,19 @@
             box.addEventListener('click', e => {
                 const it = e.target.closest('.sug-item'); if (!it) return;
                 const val = (it.dataset.val || it.textContent || '').trim();
-                inp.value = val; box.classList.add('d-none'); box.style.display = 'none';
-                if (inpId === 'in-tienda') App.Sales.renderCurrentStoreSales();
-                if (key === 'products') {
+                inp.value = val; 
+                box.classList.add('d-none'); // Usar clase d-none
+                if (inpId === 'in-tienda') {
+                    App.Sales.renderCurrentStoreSales();
+                } else if (key === 'products') {
                     const p = (window.state.products || []).find(x => (x.nombre || '').toUpperCase() === val.toUpperCase());
-                    if (p && inpId === 'in-producto') {
-                        DOMElements.inCosto.value  = p.costo ?? 0;
-                        DOMElements.inPrecio.value = p.precio ?? 0;
+                    if (p) {
+                        if (inpId === 'in-producto') {
+                            DOMElements.inCosto.value  = p.costo ?? 0;
+                            DOMElements.inPrecio.value = p.precio ?? 0;
+                        } else if (inpId === 'product-search-input') {
+                            App.Catalog.selectProductForEdit(p.id); // Llamar a la función específica para edición
+                        }
                     }
                 }
                 if (key === 'stores' && inpId === 'ep-tienda-escaneo') {
@@ -1385,8 +1415,7 @@
 
             document.addEventListener('click', e => {
                 if (!inp.contains(e.target) && !box.contains(e.target)) {
-                    box.classList.add('d-none');
-                    box.style.display = 'none';
+                    box.classList.add('d-none'); // Usar clase d-none
                 }
             });
         };
@@ -1745,7 +1774,9 @@
                 catEditRef = { type, item };
                 const c = DOMElements.catEditFields;
                 if (type === 'products') {
-                    c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control mb-3 text-uppercase" value="${item.nombre}"><div class="row g-2"><div class="col-6"><label class="text-uppercase small fw-bold">Costo</label><input type="number" id="cat-ed-costo" class="form-control" value="${item.costo||0}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Venta</label><input type="number" id="cat-ed-precio" class="form-control" value="${item.precio||0}"></div></div>`;
+                    c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control mb-3 text-uppercase" value="${item.nombre}">` +
+                        `<div class="row g-2 mb-3"><div class="col-6"><label class="text-uppercase small fw-bold">Costo</label><input type="number" id="cat-ed-costo" class="form-control" value="${item.costo||0}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Venta</label><input type="number" id="cat-ed-precio" class="form-control" value="${item.precio||0}"></div></div>` +
+                        `<div class="row g-2 mb-3"><div class="col-6"><label class="text-uppercase small fw-bold">Fecha escaneo</label><input type="date" id="cat-ed-fecha-escaneo" class="form-control" value="${item.fechaEscaneo || ''}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Tienda escaneo</label><input type="text" id="cat-ed-tienda-escaneo" class="form-control text-uppercase" value="${item.tiendaEscaneo || ''}"></div></div>`;
                 } else {
                     c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control text-uppercase" value="${item.nombre}">`;
                 }
@@ -1758,15 +1789,29 @@
                 if (!newName) return App.UI.toast("Error", "danger");
                 const costVal  = parseFloat(document.getElementById('cat-ed-costo')?.value)  || 0;
                 const priceVal = parseFloat(document.getElementById('cat-ed-precio')?.value) || 0;
+                const fechaEscaneo = document.getElementById('cat-ed-fecha-escaneo')?.value || '';
+                const tiendaEscaneo = document.getElementById('cat-ed-tienda-escaneo')?.value.trim().toUpperCase() || '';
                 const fiveDaysAgo = Date.now() - (5 * 24 * 60 * 60 * 1000);
 
-                await col(type).doc(item.id).update({ nombre:newName, costo:costVal, precio:priceVal });
+                const updatePayload = { nombre:newName };
+                if (type === 'products') {
+                    updatePayload.costo = costVal;
+                    updatePayload.precio = priceVal;
+                    updatePayload.fechaEscaneo = fechaEscaneo;
+                    updatePayload.tiendaEscaneo = tiendaEscaneo;
+                }
+
+                await col(type).doc(item.id).update(updatePayload);
 
                 const field = { products:'producto', clients:'cliente', stores:'tienda' }[type];
                 const matching = window.state.sales.filter(s => (s[field]||'').toUpperCase() === item.nombre.toUpperCase() && (s.timestamp||0) > fiveDaysAgo);
                 for (const s of matching) {
                     const upd = { [field]: newName };
-                    if (type === 'products') { upd.costo=costVal; upd.precio = s.cliente==='CRISTO' ? costVal : priceVal; upd.total = s.cantidad * upd.precio; }
+                    if (type === 'products') {
+                        upd.costo = costVal;
+                        upd.precio = s.cliente === 'CRISTO' ? costVal : priceVal;
+                        upd.total = s.cantidad * upd.precio;
+                    }
                     await col('sales').doc(s.id).update(upd);
                 }
                 App.UI.toast("Sincronizado "); App.Catalog.closeCatEditModal();
@@ -1810,15 +1855,7 @@
                     DOMElements.sugProductEdit.classList.remove('d-none');
                     DOMElements.noProductFoundMsg.style.display = 'none';
 
-                    // Use event delegation for dynamically generated sug-items
-                    DOMElements.sugProductEdit.addEventListener('click', (e) => {
-                        const it = e.target.closest('.sug-item');
-                        if (it) {
-                            DOMElements.productSearchInput.value = it.dataset.val || it.textContent.trim();
-                            App.Catalog.selectProductForEdit(it.dataset.id);
-                            DOMElements.sugProductEdit.classList.add('d-none');
-                        }
-                    }, { once: true }); // Listener only for this set of suggestions
+                    // Se eliminó el listener específico con {once:true} ya que el listener general de setupAuto lo maneja.
                 }
             },
             selectProductForEdit: (productId) => {
@@ -2003,7 +2040,7 @@
                                 class="form-control form-control-sm text-uppercase"
                                 placeholder="BUSCAR PRODUCTO..."
                                 autocomplete="off">
-                            <div id="fin-product-sug" style="position:absolute; top:100%; left:0; right:0; background:white; border-radius:10px; max-height:180px; overflow-y:auto; z-index:3000; border:1px solid #e2e8f0; box-shadow:0 8px 20px rgba(0,0,0,0.12); display:none;"></div>
+                            <div id="fin-product-sug" class="sug-box d-none" style="position:absolute; top:100%; left:0; right:0; background:white; border-radius:10px; max-height:180px; overflow-y:auto; z-index:3000; border:1px solid #e2e8f0; box-shadow:0 8px 20px rgba(0,0,0,0.12);"></div>
                         </div>` : ''}
                     </div>
                     <div id="finance-results"></div>`;
@@ -2108,17 +2145,17 @@
                 const sug = DOMElements.finProductSug;
                 if (!sug) return;
                 const q = val.toUpperCase();
-                if (!q) { sug.style.display = 'none'; App.Finance.renderFinanceResults(); return; }
+                if (!q) { sug.classList.add('d-none'); App.Finance.renderFinanceResults(); return; } // Usar clase d-none
 
                 const productos = [...new Set(window.state.sales.map(s => (s.producto||'').toUpperCase()))]
                     .filter(p => p.includes(q)).sort().slice(0, 8);
 
-                if (!productos.length) { sug.style.display = 'none'; App.Finance.renderFinanceResults(); return; }
+                if (!productos.length) { sug.classList.add('d-none'); App.Finance.renderFinanceResults(); return; } // Usar clase d-none
 
                 sug.innerHTML = productos.map(p =>
                     `<div class="sug-item fin-prod-sug-item" data-val="${p.replace(/"/g,'&quot;')}">${p}</div>`
                 ).join('');
-                sug.style.display = 'block';
+                sug.classList.remove('d-none'); // Usar clase d-none
                 App.Finance.renderFinanceResults();
             }
         };
@@ -2752,28 +2789,24 @@
 
                 // Touch events
                 DOMElements.calculatorHeader.addEventListener('touchstart', (e) => {
-                    if (e.touches.length === 1) { // Only drag with one finger
-                        // Check if the touch target is one of the buttons or their descendants
-                        if (e.target.closest('#btn-minimize-calculator') || e.target.closest('#btn-close-calculator')) {
-                            // If a button is clicked, return immediately without preventing default
-                            // This allows the button's own click listener to fire normally.
-                            return;
-                        }
-                        // If it's not a button, then it's a drag on the header itself,
-                        // so prevent default to stop scrolling and initiate drag.
-                        e.preventDefault();
-                        startDrag(e.touches[0].clientX, e.touches[0].clientY);
-                    }
-                }, { passive: false }); // Use passive: false to allow preventDefault
+                    if (e.touches.length !== 1) return;
+                    if (e.target.closest('#btn-minimize-calculator') || e.target.closest('#btn-close-calculator')) return;
+
+                    e.preventDefault();
+                    startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }, { passive: false });
 
                 document.addEventListener('touchmove', (e) => {
-                    if (e.touches.length === 1) { // Only drag with one finger
-                        e.preventDefault(); // Prevent scrolling while dragging
-                        doDrag(e.touches[0].clientX, e.touches[0].clientY);
-                    }
+                    if (!isDragging || e.touches.length !== 1) return;
+                    e.preventDefault();
+                    doDrag(e.touches[0].clientX, e.touches[0].clientY);
                 }, { passive: false });
 
                 document.addEventListener('touchend', () => {
+                    endDrag();
+                });
+
+                document.addEventListener('touchcancel', () => {
                     endDrag();
                 });
 
@@ -2903,11 +2936,13 @@
         // --- GLOBAL EVENT LISTENERS ---
         document.addEventListener('DOMContentLoaded', () => {
             cacheDOMElements(); // Cache DOM elements first
+            App.UI.syncVersionFromFile(); // Sincronizar versión antes de renderizar contenido visible
 
             App.UI.setupAuto('in-tienda', 'sug-tienda', 'stores');
             App.UI.setupAuto('in-cliente', 'sug-cliente', 'clients');
             App.UI.setupAuto('in-producto', 'sug-producto', 'products');
             App.UI.setupAuto('ep-tienda-escaneo', 'sug-edit-tienda', 'stores');
+            App.UI.setupAuto('product-search-input', 'sug-product-edit', 'products'); // Inicializar también este autocomplete
 
             App.UI.initGlobalListeners();
             App.Sales.initSalesFormListeners();
