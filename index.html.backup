@@ -80,7 +80,7 @@
         .tab-btn i { font-size:1.5rem; margin-bottom:4px; }
         .tab-btn.active { color:var(--accent); }
 
-        /* CARDS / FORMS */
+        /* CARDS /  FORMS */
         .card-custom { 
             background:white; border-radius:var(--card-radius); padding:20px; 
             margin-bottom:15px; border:1px solid #f1f5f9; box-shadow:var(--shadow); 

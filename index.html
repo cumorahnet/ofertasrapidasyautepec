@@ -707,7 +707,7 @@
                 <div class="col-3"><button class="btn btn-light w-100 py-3 rounded-3 calc-btn" data-value="1">1</button></div>
                 <div class="col-3"><button class="btn btn-light w-100 py-3 rounded-3 calc-btn" data-value="2">2</button></div>
                 <div class="col-3"><button class="btn btn-light w-100 py-3 rounded-3 calc-btn" data-value="3">3</button></div>
-                <div class="col-3"><button class="btn btn-info w-100 py-3 rounded-3 calc-btn" data-op="-">-</button></div>
+                <div class="col-3"><button class="btn btn-info w-100 py-3 rounded-3 calc-btn" data-op="+">+</button></div>
                 
                 <div class="col-3"><button class="btn btn-danger w-100 py-3 rounded-3 calc-btn" data-clear="true">C</button></div>
                 <div class="col-3"><button class="btn btn-light w-100 py-3 rounded-3 calc-btn" data-value="0">0</button></div>
@@ -1667,12 +1667,60 @@
                     return `<tr><td style="padding:10px 0; padding-right:20px;">${i.cantidad}x</td><td style="padding:10px 0; padding-right:20px; text-transform:uppercase">${i.producto}</td><td style="text-align:right; padding:10px 0;">$${(i.total||0).toFixed(2)}</td></tr>`;
                 }).join('');
                 DOMElements.tTotal.innerText = '$' + tot.toFixed(2);
-                const canvas = await html2canvas(DOMElements.ticketRender, { scale:2, backgroundColor:'#ffffff' });
+
+                const ticketLogo = DOMElements.ticketRender.querySelector('img[alt="Yaute Logo"]');
+                if (ticketLogo) {
+                    ticketLogo.src = fallbackLogoSVG;
+                    ticketLogo.crossOrigin = 'anonymous';
+                    ticketLogo.onerror = null;
+                }
+
+                await new Promise(resolve => {
+                    const img = DOMElements.ticketRender.querySelector('img[alt="Yaute Logo"]');
+                    if (!img) return resolve();
+                    if (img.complete && img.naturalWidth > 0) return resolve();
+                    const done = () => { img.removeEventListener('load', done); img.removeEventListener('error', done); resolve(); };
+                    img.addEventListener('load', done, { once: true });
+                    img.addEventListener('error', done, { once: true });
+                });
+
+                const canvas = await html2canvas(DOMElements.ticketRender, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    allowTaint: true,
+                    imageTimeout: 20000,
+                    logging: false,
+                    width: DOMElements.ticketRender.scrollWidth,
+                    height: DOMElements.ticketRender.scrollHeight
+                });
+
                 canvas.toBlob(async b => {
+                    if (!b) {
+                        const msg = `hola *${pName}* te envío tu cuenta, gracias por su preferencia`;
+                        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+                        return;
+                    }
+
                     const file = new File([b], 'Ticket.png', { type:'image/png' });
                     const msg  = `hola *${pName}* te envío tu cuenta, gracias por su preferencia`;
-                    if (navigator.share) try { await navigator.share({ files:[file], title:'Nota Yaute', text:msg }); } catch(e) {}
-                    else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+
+                    if (navigator.share) {
+                        try {
+                            const canShareFiles = navigator.canShare && navigator.canShare({ files: [file] });
+                            if (canShareFiles) {
+                                await navigator.share({ files: [file], title: 'Nota Yaute', text: msg });
+                                return;
+                            }
+                            await navigator.share({ title: 'Nota Yaute', text: msg });
+                            return;
+                        } catch (e) {
+                            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+                            return;
+                        }
+                    }
+
+                    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
                 }, 'image/png');
             }
         };
