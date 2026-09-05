@@ -1,14 +1,14 @@
 ﻿/* SERVICE WORKER - Yaute PWA
-   Scope: /ofertasrapidasyautepec/
+   Scope: relativo al directorio de la app
 */
 
 const CACHE_NAME = 'yaute-v33';
 
 const PRECACHE = [
-  '/ofertasrapidasyautepec/',
-  '/ofertasrapidasyautepec/index.html',
-  '/ofertasrapidasyautepec/logo.png',
-  '/ofertasrapidasyautepec/manifest.json'
+  './',
+  './index.html',
+  './logo.png',
+  './manifest.json'
 ];
 
 const NETWORK_ONLY_DOMAINS = [

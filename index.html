@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title id="page-title">Yaute v36.40 - Sistema Completo — VERSION 36.63</title>
+    <title id="page-title">Yaute v36.40 - Sistema Completo — VERSION 36.64</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -288,6 +288,7 @@
             </p>
             <input type="password" id="user-gemini-key" class="form-control mb-3" placeholder="AIzaSy...">
             <button class="btn btn-primary w-100 rounded-pill fw-bold" id="btn-save-gemini-key">ACTIVAR</button>
+            <button class="btn btn-light w-100 rounded-pill mt-2" id="btn-close-gemini-key">AHORA NO</button>
         </div>
     </div>
 
@@ -992,6 +993,12 @@
         const App = {}; // Global namespace for the application
 
         App.Utils = {
+            escapeHTML: value => String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]),
+            validSaleNumbers: (quantity, cost, price) => Number.isSafeInteger(quantity) && quantity > 0
+                && Number.isFinite(cost) && cost >= 0 && Number.isFinite(price) && price >= 0
+                && Number.isFinite(quantity * cost) && Number.isFinite(quantity * price),
             getMXTimeParts: () => {
                 const f = new Intl.DateTimeFormat('en-US', { timeZone:'America/Mexico_City', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false });
                 return f.formatToParts(new Date()).reduce((a, p) => ({ ...a, [p.type]: p.value }), {});
@@ -1294,9 +1301,6 @@
             startSync: async () => {
                 if (navigator.vibrate) navigator.vibrate(100);
 
-                if (!localStorage.getItem('yaute_key_v3310')) {
-                    App.UI.openModal('keyConfigModal');
-                }
 
                 const splashTimeout = setTimeout(App.UI.hideSplash, 3000);
                 let colsReady = 0;
@@ -1384,7 +1388,7 @@
                     return;
                 }
 
-                box.innerHTML = filtered.map(s => `<div class="sug-item" data-val="${s}">${s}</div>`).join('');
+                box.innerHTML = filtered.map(s => `<div class="sug-item" data-val="${App.Utils.escapeHTML(s)}">${App.Utils.escapeHTML(s)}</div>`).join('');
                 box.classList.remove('d-none'); // Eliminar display:block redundante
             };
 
@@ -1428,9 +1432,10 @@
                     const t   = DOMElements.inTienda.value.trim().toUpperCase();
                     const c   = DOMElements.inCliente.value.trim().toUpperCase();
                     const p   = DOMElements.inProducto.value.trim().toUpperCase();
-                    const q   = parseInt(DOMElements.inCantidad.value) || 1;
-                    const co  = parseFloat(DOMElements.inCosto.value)  || 0;
-                    const prI = parseFloat(DOMElements.inPrecio.value) || 0;
+                    const q = Number(DOMElements.inCantidad.value);
+                    const co = Number(DOMElements.inCosto.value);
+                    const prI = Number(DOMElements.inPrecio.value);
+                    if (!DOMElements.inCantidad.value.trim() || !App.Utils.validSaleNumbers(q, co, prI)) return App.UI.toast("Cantidad debe ser un entero mayor que cero; costo y precio no pueden ser negativos.", "danger");
                     const salePrice = App.Utils.ventaParaCliente(c, co, prI);
                     if (!t || !c || !p) return App.UI.toast("Faltan datos", "danger");
 
@@ -1482,14 +1487,14 @@
                 DOMElements.currentStoreSalesList.innerHTML = ventas.map(s => `
                     <div class="sales-store-row">
                         <div class="sales-store-main">
-                            <div class="sales-store-product">${s.cantidad || 0} pz · ${s.producto || ''}</div>
-                            <div class="sales-store-meta">${s.cliente || 'SIN CLIENTE'} · ${s.fechaStr || ''}</div>
+                            <div class="sales-store-product">${s.cantidad || 0} pz · ${App.Utils.escapeHTML(s.producto || '')}</div>
+                            <div class="sales-store-meta">${App.Utils.escapeHTML(s.cliente || 'SIN CLIENTE')} · ${App.Utils.escapeHTML(s.fechaStr || '')}</div>
                         </div>
                         <div class="sales-store-total">
                             $${(s.costo || 0).toFixed(2)}
                             <div class="sales-store-actions">
-                                <i class="fas fa-pen-to-square text-primary sales-edit-btn" data-record='${JSON.stringify(s)}'></i>
-                                <i class="fas fa-trash-can text-danger sales-delete-btn" data-id='${s.id}'></i>
+                                <i class="fas fa-pen-to-square text-primary sales-edit-btn" data-record='${App.Utils.escapeHTML(JSON.stringify(s))}'></i>
+                                <i class="fas fa-trash-can text-danger sales-delete-btn" data-id='${App.Utils.escapeHTML(s.id)}'></i>
                             </div>
                         </div>
                     </div>
@@ -1509,8 +1514,7 @@
                 DOMElements.edProducto.value = record.producto;
                 DOMElements.edCantidad.value = record.cantidad;
                 DOMElements.edCosto.value    = record.costo;
-                const prod = window.state.products.find(p => (p.nombre||'').toUpperCase() === (record.producto||'').toUpperCase());
-                DOMElements.edPrecio.value   = prod ? prod.precio : record.precio;
+                DOMElements.edPrecio.value   = record.precio;
                 if (record.fechaStr) {
                     const parts = record.fechaStr.split('/');
                     if (parts.length === 3) DOMElements.edFecha.value = `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
@@ -1523,10 +1527,13 @@
                 const t   = DOMElements.edTienda.value.trim().toUpperCase();
                 const c   = DOMElements.edCliente.value.trim().toUpperCase();
                 const p   = DOMElements.edProducto.value.trim().toUpperCase();
-                const q   = parseInt(DOMElements.edCantidad.value) || 1;
-                const co  = parseFloat(DOMElements.edCosto.value)  || 0;
-                const prI = parseFloat(DOMElements.edPrecio.value) || 0;
+                const q = Number(DOMElements.edCantidad.value);
+                const co = Number(DOMElements.edCosto.value);
+                const prI = Number(DOMElements.edPrecio.value);
+                if (!t || !c || !p) return App.UI.toast("Faltan datos", "danger");
+                if (!DOMElements.edCantidad.value.trim() || !App.Utils.validSaleNumbers(q, co, prI)) return App.UI.toast("Cantidad debe ser un entero mayor que cero; costo y precio no pueden ser negativos.", "danger");
                 const fVal = DOMElements.edFecha.value;
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(fVal) || !Number.isFinite(Date.parse(fVal))) return App.UI.toast("Ingresa una fecha válida", "danger");
                 const salePrice = App.Utils.ventaParaCliente(c, co, prI);
                 const dp = fVal.split('-');
                 const newFechaStr  = `${parseInt(dp[2])}/${parseInt(dp[1])}/${dp[0]}`;
@@ -1536,7 +1543,6 @@
 
                 App.Utils.ensureCatalogItem('stores', t);
                 App.Utils.ensureCatalogItem('clients', c);
-                App.Utils.upsertBasicProduct(p, co, prI);
 
                 App.UI.toast("Sincronizado "); App.Sales.closeEditModal();
             },
@@ -1567,13 +1573,13 @@
                     const isP = grouped[cli].items.every(i => i.pagado    === true);
                     return `<div class="card-custom mb-2">
                         <div class="d-flex justify-content-between align-items-center">
-                            <b>${cli}</b>
-                            <button class="btn btn-sm btn-success rounded-pill px-3 fw-bold btn-share-ticket" data-client="${cli}">WhatsApp</button>
+                            <b>${App.Utils.escapeHTML(cli)}</b>
+                            <button class="btn btn-sm btn-success rounded-pill px-3 fw-bold btn-share-ticket" data-client="${App.Utils.escapeHTML(cli)}">WhatsApp</button>
                         </div>
                         <div class="text-end fw-black text-primary mt-1 small">$${grouped[cli].t.toFixed(2)}</div>
                         <div class="check-group">
-                            <label class="check-item"><input type="checkbox" ${isE?'checked':''} class="entregado-checkbox" data-client="${cli}" data-date="${target}"> Entregado</label>
-                            <label class="check-item"><input type="checkbox" ${isP?'checked':''} class="pagado-checkbox" data-client="${cli}" data-date="${target}"> Pagado</label>
+                            <label class="check-item"><input type="checkbox" ${isE?'checked':''} class="entregado-checkbox" data-client="${App.Utils.escapeHTML(cli)}" data-date="${target}"> Entregado</label>
+                            <label class="check-item"><input type="checkbox" ${isP?'checked':''} class="pagado-checkbox" data-client="${App.Utils.escapeHTML(cli)}" data-date="${target}"> Pagado</label>
                         </div>
                     </div>`;
                 }).join('');
@@ -1602,7 +1608,7 @@
                 let tot = 0;
                 DOMElements.tItems.innerHTML = items.map(i => {
                     tot += (i.total||0);
-                    return `<tr><td style="padding:10px 0; padding-right:20px;">${i.cantidad}x</td><td style="padding:10px 0; padding-right:20px; text-transform:uppercase">${i.producto}</td><td style="text-align:right; padding:10px 0;">$${(i.total||0).toFixed(2)}</td></tr>`;
+                    return `<tr><td style="padding:10px 0; padding-right:20px;">${i.cantidad}x</td><td style="padding:10px 0; padding-right:20px; text-transform:uppercase">${App.Utils.escapeHTML(i.producto)}</td><td style="text-align:right; padding:10px 0;">$${(i.total||0).toFixed(2)}</td></tr>`;
                 }).join('');
                 DOMElements.tTotal.innerText = '$' + tot.toFixed(2);
 
@@ -1717,14 +1723,14 @@
                     return `
                     <div class="card-custom py-2 mb-1 d-flex justify-content-between align-items-center shadow-none border small px-3">
                         <div>
-                            <b class="text-uppercase">${it.nombre||'S/N'}</b>
-                            ${activeCatFilter==='productos' ? `<div class="d-flex align-items-center flex-wrap gap-1" style="font-size:0.65rem;"><span class="text-muted">A:<span class="text-danger fw-bold">$${(it.costo||0).toFixed(2)}</span></span> <span class="text-muted">V:<span class="text-success fw-bold">$${(it.precio||0).toFixed(2)}</span></span>${it.tiendaEscaneo ? ` <span style="background:#eff6ff;color:#2563eb;border-radius:6px;padding:1px 6px;font-weight:800;">${it.tiendaEscaneo}</span>` : ''}${it.fechaEscaneo  ? ` <span style="color:#94a3b8;">${it.fechaEscaneo}</span>` : ''}</div>` : ''}
-                            ${photoUrl ? `<img src="${photoUrl}" alt="Foto de ${it.nombre}" style="width:40px; height:40px; object-fit:cover; border-radius:6px; margin-top:4px;">` : ''}
+                            <b class="text-uppercase">${App.Utils.escapeHTML(it.nombre||'S/N')}</b>
+                            ${activeCatFilter==='productos' ? `<div class="d-flex align-items-center flex-wrap gap-1" style="font-size:0.65rem;"><span class="text-muted">A:<span class="text-danger fw-bold">$${(it.costo||0).toFixed(2)}</span></span> <span class="text-muted">V:<span class="text-success fw-bold">$${(it.precio||0).toFixed(2)}</span></span>${it.tiendaEscaneo ? ` <span style="background:#eff6ff;color:#2563eb;border-radius:6px;padding:1px 6px;font-weight:800;">${App.Utils.escapeHTML(it.tiendaEscaneo)}</span>` : ''}${it.fechaEscaneo  ? ` <span style="color:#94a3b8;">${App.Utils.escapeHTML(it.fechaEscaneo)}</span>` : ''}</div>` : ''}
+                            ${photoUrl ? `<img src="${App.Utils.escapeHTML(photoUrl)}" alt="Foto de ${App.Utils.escapeHTML(it.nombre)}" style="width:40px; height:40px; object-fit:cover; border-radius:6px; margin-top:4px;">` : ''}
                         </div>
                         <div class="d-flex gap-3 align-items-center">
-                            ${activeCatFilter==='productos' ? `<i class="fas fa-share-nodes text-success cat-share-btn" data-id="${it.id}"></i>` : ''}
-                            <i class="fas fa-pen text-primary cat-edit-btn" data-type="${map[activeCatFilter]}" data-item='${JSON.stringify(it)}'></i>
-                            <i class="fas fa-trash-can text-danger cat-delete-btn" data-type="${map[activeCatFilter]}" data-id="${it.id}"></i>
+                            ${activeCatFilter==='productos' ? `<i class="fas fa-share-nodes text-success cat-share-btn" data-id="${App.Utils.escapeHTML(it.id)}"></i>` : ''}
+                            <i class="fas fa-pen text-primary cat-edit-btn" data-type="${map[activeCatFilter]}" data-item='${App.Utils.escapeHTML(JSON.stringify(it))}'></i>
+                            <i class="fas fa-trash-can text-danger cat-delete-btn" data-type="${map[activeCatFilter]}" data-id="${App.Utils.escapeHTML(it.id)}"></i>
                         </div>
                     </div>`;
                 }).join('');
@@ -1760,11 +1766,11 @@
                 catEditRef = { type, item };
                 const c = DOMElements.catEditFields;
                 if (type === 'products') {
-                    c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control mb-3 text-uppercase" value="${item.nombre}">` +
+                    c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control mb-3 text-uppercase" value="${App.Utils.escapeHTML(item.nombre)}">` +
                         `<div class="row g-2 mb-3"><div class="col-6"><label class="text-uppercase small fw-bold">Costo</label><input type="number" id="cat-ed-costo" class="form-control" value="${item.costo||0}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Venta</label><input type="number" id="cat-ed-precio" class="form-control" value="${item.precio||0}"></div></div>` +
-                        `<div class="row g-2 mb-3"><div class="col-6"><label class="text-uppercase small fw-bold">Fecha escaneo</label><input type="date" id="cat-ed-fecha-escaneo" class="form-control" value="${item.fechaEscaneo || ''}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Tienda escaneo</label><input type="text" id="cat-ed-tienda-escaneo" class="form-control text-uppercase" value="${item.tiendaEscaneo || ''}"></div></div>`;
+                        `<div class="row g-2 mb-3"><div class="col-6"><label class="text-uppercase small fw-bold">Fecha escaneo</label><input type="date" id="cat-ed-fecha-escaneo" class="form-control" value="${App.Utils.escapeHTML(item.fechaEscaneo || '')}"></div><div class="col-6"><label class="text-uppercase small fw-bold">Tienda escaneo</label><input type="text" id="cat-ed-tienda-escaneo" class="form-control text-uppercase" value="${App.Utils.escapeHTML(item.tiendaEscaneo || '')}"></div></div>`;
                 } else {
-                    c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control text-uppercase" value="${item.nombre}">`;
+                    c.innerHTML = `<label class="text-uppercase small fw-bold">Nombre</label><input type="text" id="cat-ed-name" class="form-control text-uppercase" value="${App.Utils.escapeHTML(item.nombre)}">`;
                 }
                 App.UI.openModal('catEditModal');
             },
@@ -1836,7 +1842,7 @@
                     DOMElements.noProductFoundMsg.style.display = 'block';
                 } else {
                     DOMElements.sugProductEdit.innerHTML = filtered.map(p =>
-                        `<div class="sug-item" data-id="${p.id}" data-val="${p.nombre}">${p.nombre}</div>`
+                        `<div class="sug-item" data-id="${App.Utils.escapeHTML(p.id)}" data-val="${App.Utils.escapeHTML(p.nombre)}">${App.Utils.escapeHTML(p.nombre)}</div>`
                     ).join('');
                     DOMElements.sugProductEdit.classList.remove('d-none');
                     DOMElements.noProductFoundMsg.style.display = 'none';
@@ -2058,8 +2064,8 @@
 
                 const stores  = [...new Set(window.state.sales.map(s => (s.tienda||'').trim().toUpperCase()).filter(Boolean))].sort();
                 const clients = [...new Set(window.state.sales.map(s => (s.cliente||'').trim().toUpperCase()).filter(Boolean))].sort();
-                if (DOMElements.finStoreSel) DOMElements.finStoreSel.innerHTML = '<option value="">TODAS</option>' + stores.map(t => `<option value="${t}" ${finStore===t?'selected':''}>${t}</option>`).join('');
-                if (DOMElements.finClientSel) DOMElements.finClientSel.innerHTML = '<option value="">TODOS</option>' + clients.map(c => `<option value="${c}" ${finClient===c?'selected':''}>${c}</option>`).join('');
+                if (DOMElements.finStoreSel) DOMElements.finStoreSel.innerHTML = '<option value="">TODAS</option>' + stores.map(t => `<option value="${App.Utils.escapeHTML(t)}" ${finStore===t?'selected':''}>${App.Utils.escapeHTML(t)}</option>`).join('');
+                if (DOMElements.finClientSel) DOMElements.finClientSel.innerHTML = '<option value="">TODOS</option>' + clients.map(c => `<option value="${App.Utils.escapeHTML(c)}" ${finClient===c?'selected':''}>${App.Utils.escapeHTML(c)}</option>`).join('');
                 App.Finance.renderFinanceResults();
             },
             renderFinanceResults: () => {
@@ -2097,13 +2103,13 @@
                         return acc;
                     }, {});
                     res.innerHTML = `<div class="stat-card bg-gradient-primary shadow"><h3>$${totalCosto.toFixed(2)}</h3><small>PAGO TOTAL EN CAJA</small><div class="mt-2"><span class="badge bg-white text-primary rounded-pill fw-bold">${totalQty} PIEZAS</span></div></div>`
-                        + Object.values(grouped).map(g => `<div class="card-custom finance-item d-flex justify-content-between align-items-center shadow-none border py-2 px-3 small"><div><b class="text-uppercase">${g.producto}</b><br><span class="text-muted">Costo: $${g.costo.toFixed(2)}</span></div><div class="text-end d-flex align-items-center gap-2"><div><b>$${g.total.toFixed(2)}</b><br><small>${g.cantidad} pzs</small></div><div class="d-flex flex-column gap-1"><i class="fas fa-pen-to-square text-primary sales-edit-btn" data-record='${JSON.stringify(g.raw)}'></i><i class="fas fa-trash-can text-danger sales-delete-btn" data-id='${g.raw.id}'></i></div></div></div>`).join('');
+                        + Object.values(grouped).map(g => `<div class="card-custom finance-item d-flex justify-content-between align-items-center shadow-none border py-2 px-3 small"><div><b class="text-uppercase">${App.Utils.escapeHTML(g.producto)}</b><br><span class="text-muted">Costo: $${g.costo.toFixed(2)}</span></div><div class="text-end d-flex align-items-center gap-2"><div><b>$${g.total.toFixed(2)}</b><br><small>${g.cantidad} pzs</small></div><div class="d-flex flex-column gap-1"><i class="fas fa-pen-to-square text-primary sales-edit-btn" data-record='${App.Utils.escapeHTML(JSON.stringify(g.raw))}'></i><i class="fas fa-trash-can text-danger sales-delete-btn" data-id='${App.Utils.escapeHTML(g.raw.id)}'></i></div></div></div>`).join('');
                 } else if (activeFinanceView === 'ganancias') {
                     res.innerHTML = `<div class="stat-card bg-gradient-success shadow"><h3>$${totalUtilidad.toFixed(2)}</h3><small>UTILIDAD NETA</small></div>`
                         + [...new Set(filtered.map(s => s.tienda))].map(t => {
                             const items = filtered.filter(f => (f.tienda||'').trim().toUpperCase() === t.trim().toUpperCase());
                             const v = items.reduce((a,b)=>a+(b.total||0),0), c = items.reduce((a,b)=>a+((b.costo||0)*(b.cantidad||0)),0);
-                            return `<div class="card-custom py-2 mb-1 shadow-none border d-flex justify-content-between align-items-center px-3 small"><b><i class="fas fa-store me-2 text-primary"></i>${t}</b><span class="fw-bold text-success">+$${(v-c).toFixed(2)}</span></div>`;
+                            return `<div class="card-custom py-2 mb-1 shadow-none border d-flex justify-content-between align-items-center px-3 small"><b><i class="fas fa-store me-2 text-primary"></i>${App.Utils.escapeHTML(t)}</b><span class="fw-bold text-success">+$${(v-c).toFixed(2)}</span></div>`;
                         }).join('');
                 } else if (activeFinanceView === 'diezmo') {
                     res.innerHTML = `<div class="stat-card bg-gradient-warning shadow"><i class="fas fa-landmark-dome fa-2x mb-2"></i><h3>$${(totalUtilidad*0.1).toFixed(2)}</h3><small class="fw-bold">10% PARA EL SEÑOR</small><div class="mt-2 small" style="opacity:0.8">Sobre utilidad de $${totalUtilidad.toFixed(2)}</div></div>`;
@@ -2139,7 +2145,7 @@
                 if (!productos.length) { sug.classList.add('d-none'); App.Finance.renderFinanceResults(); return; } // Usar clase d-none
 
                 sug.innerHTML = productos.map(p =>
-                    `<div class="sug-item fin-prod-sug-item" data-val="${p.replace(/"/g,'&quot;')}">${p}</div>`
+                    `<div class="sug-item fin-prod-sug-item" data-val="${App.Utils.escapeHTML(p)}">${App.Utils.escapeHTML(p)}</div>`
                 ).join('');
                 sug.classList.remove('d-none'); // Usar clase d-none
                 App.Finance.renderFinanceResults();
@@ -2212,6 +2218,7 @@
             },
             initScannerAndModalListeners: () => {
                 DOMElements.btnSaveGeminiKey.addEventListener('click', App.Scanner.saveGeminiKey);
+                document.getElementById('btn-close-gemini-key').addEventListener('click', () => App.UI.closeModal('keyConfigModal'));
                 DOMElements.btnChangeGeminiKeyHeader.addEventListener('click', App.Scanner.changeGeminiKey);
                 DOMElements.btnChangeGeminiKeyFromScanner.addEventListener('click', App.Scanner.changeGeminiKey);
                 
@@ -2268,7 +2275,7 @@
                     .slice(0, 6);
                 if (!matches.length) { box.classList.add('d-none'); return; }
                 box.innerHTML = matches.map(function(s){
-                    return '<div class="sug-item sug-scan-item" data-val="' + s.replace(/"/g,'&quot;') + '">' + s + '</div>';
+                    return '<div class="sug-item sug-scan-item" data-val="' + App.Utils.escapeHTML(s) + '">' + App.Utils.escapeHTML(s) + '</div>';
                 }).join('');
                 box.classList.remove('d-none');
             },
@@ -2470,11 +2477,11 @@
                         App.Scanner.loadPromo(candidatos[0].promo);
                         var prev = candidatos[0];
                         var infoExtra = '';
-                        if (prev.fechaEscaneo) infoExtra += '<br> Escaneado: ' + prev.fechaEscaneo;
-                        if (prev.tiendaEscaneo) infoExtra += '  ' + prev.tiendaEscaneo;
-                        if (prev.caducidad)    infoExtra += '<br> Cad: ' + prev.caducidad;
+                        if (prev.fechaEscaneo) infoExtra += '<br> Escaneado: ' + App.Utils.escapeHTML(prev.fechaEscaneo);
+                        if (prev.tiendaEscaneo) infoExtra += '  ' + App.Utils.escapeHTML(prev.tiendaEscaneo);
+                        if (prev.caducidad)    infoExtra += '<br> Cad: ' + App.Utils.escapeHTML(prev.caducidad);
                         DOMElements.dupText.innerHTML =
-                            '<strong>Ya registrado!</strong><br>"' + prev.nombre + '"<br>' +
+                            '<strong>Ya registrado!</strong><br>"' + App.Utils.escapeHTML(prev.nombre) + '"<br>' +
                             'Venta: <b>$' + (prev.precio||0) + '</b> | Costo: $' + (prev.costo||0) +
                             infoExtra +
                             '<br><em style="font-size:0.65rem;">Precios precargados, puedes modificar.</em>';
@@ -2508,18 +2515,18 @@
             showDupConfirm: (candidatos) => {
                 DOMElements.dcmEscaneado.textContent = '"' + pendingNombre + '"';
                 DOMElements.dcmCandidatos.innerHTML = candidatos.map(function(p) {
-                    var safeId    = (p.id    || '').replace(/'/g, '');
+                    var safeId    = App.Utils.escapeHTML(p.id);
                     var safePrecio = parseFloat(p.precio) || 0;
                     var safeCosto  = parseFloat(p.costo)  || 0;
-                    var safeNombre = (p.nombre || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                    var safeNombre = App.Utils.escapeHTML(p.nombre);
                     return '<div class="dup-candidate" data-id="' + safeId + '" data-precio="' + safePrecio + '" data-costo="' + safeCosto + '"' +
                         ' style="background:#f8fafc; border:2px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:8px; cursor:pointer;">' +
                         '<div style="font-weight:800; font-size:0.85rem; color:#0f172a; text-transform:uppercase;">' + safeNombre + '</div>' +
                         '<div style="font-size:0.72rem; color:#64748b; margin-top:2px;">' +
                         'Venta: <span style="color:#10b981; font-weight:700;">$' + safePrecio + '</span> &nbsp;|&nbsp; ' +
                         'Costo: <span style="color:#ef4444; font-weight:700;">$' + safeCosto + '</span></div>' +
-                        ((p.fechaEscaneo || p.tiendaEscaneo) ? '<div style="font-size:0.62rem; color:#94a3b8; margin-top:2px;"> ' + (p.fechaEscaneo||'') + (p.tiendaEscaneo ? '  '+p.tiendaEscaneo : '') + '</div>' : '') +
-                        (p.caducidad ? '<div style="font-size:0.62rem; color:#f59e0b; margin-top:1px;"> Cad: ' + p.caducidad + '</div>' : '') +
+                        ((p.fechaEscaneo || p.tiendaEscaneo) ? '<div style="font-size:0.62rem; color:#94a3b8; margin-top:2px;"> ' + App.Utils.escapeHTML(p.fechaEscaneo) + (p.tiendaEscaneo ? '  '+App.Utils.escapeHTML(p.tiendaEscaneo) : '') + '</div>' : '') +
+                        (p.caducidad ? '<div style="font-size:0.62rem; color:#f59e0b; margin-top:1px;"> Cad: ' + App.Utils.escapeHTML(p.caducidad) + '</div>' : '') +
                         '<div style="font-size:0.65rem; color:#3b82f6; margin-top:4px; font-weight:700;">SÍ, ES ESTE PRODUCTO</div>' +
                         '</div>';
                 }).join('');
@@ -2537,7 +2544,7 @@
                     pendingFotoUrl = App.Utils.getProductPhotoUrl(p);
                     App.Scanner.loadPromo(p.promo);
                     DOMElements.dupText.innerHTML =
-                        '<strong>Seleccionado:</strong> "' + p.nombre + '"<br>Precios precargados, puedes modificar.';
+                        '<strong>Seleccionado:</strong> "' + App.Utils.escapeHTML(p.nombre) + '"<br>Precios precargados, puedes modificar.';
                     DOMElements.dupBadge.classList.add('show');
                 }
                 App.UI.closeModal('dupConfirmModal');

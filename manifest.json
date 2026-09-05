@@ -2,8 +2,8 @@
   "name": "Ofertas Rápidas Yaute",
   "short_name": "Yaute",
   "description": "Sistema de ventas, scanner y ofertas rápidas Yaute",
-  "start_url": "/ofertasrapidasyautepec/index.html",
-  "scope": "/ofertasrapidasyautepec/",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f172a",
@@ -23,5 +23,8 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["business", "productivity"]
+  "categories": [
+    "business",
+    "productivity"
+  ]
 }
