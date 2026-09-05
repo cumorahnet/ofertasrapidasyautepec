@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title id="page-title">Yaute v36.40 - Sistema Completo — VERSION 36.62</title>
+    <title id="page-title">Yaute v36.40 - Sistema Completo — VERSION 36.63</title>
     <link rel="icon" href="logo.png">
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -80,7 +80,7 @@
         .tab-btn i { font-size:1.5rem; margin-bottom:4px; }
         .tab-btn.active { color:var(--accent); }
 
-        /* CARDS /  FORMS */
+        /* CARDS / FORMS */
         .card-custom { 
             background:white; border-radius:var(--card-radius); padding:20px; 
             margin-bottom:15px; border:1px solid #f1f5f9; box-shadow:var(--shadow); 
@@ -212,7 +212,7 @@
         }
         #price-panel { 
             background:white; border-radius:24px; padding:22px; width:100%; 
-            max-width:420px; 
+            max-width:420px; max-height:calc(100vh - 32px); overflow-y:auto;
         }
         .badge-dup { 
             background:#fef3c7; border:1px solid #fbbf24; color:#92400e; border-radius:10px; 
@@ -265,13 +265,13 @@
 
     <!-- SVG genérico para el logo, para el atributo onerror -->
     <script>
-        const fallbackLogoSVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjIyIiBmaWxsPSIjMGYxNzJhIi8+PHRleHQgeD0iNjAiIHk9IjcyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0MCIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0iIzNiODJmNiI+T1JZPC90ZXh0Pjwvc3ZnPg==";
+        const fallbackLogoSVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIj48cmVjdCB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgcng9IjIyIiBmaWxsPSIjMGYxNzJhIi8+PHRleHQgeD0iNjAiIHk9IjcyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0MCIgZm9udC13ZWlnaHQ9IjkwMCIgZmlsbD0iIzNiODJmNiI+T1JZPC90ZXh0Pjwvc3ZnPg==";
     </script>
 
     <div id="splash-screen">
         <img src="logo.png" alt="Yaute Logo" style="width:100px; height:100px; object-fit:contain; border-radius:18px; margin-bottom:16px;" onerror="this.src=fallbackLogoSVG; this.onerror=null;">
         <div class="splash-loader"></div>
-        <div id="splash-version" style="margin-top:20px; font-size:0.8rem; font-weight:900; letter-spacing:2px; color:var(--primary);">VERSIÓN 36.57</div>
+        <div id="splash-version" style="margin-top:20px; font-size:0.8rem; font-weight:900; letter-spacing:2px; color:var(--primary);">VERSIÓN 36.64</div>
     </div>
 
     <div id="toast-alert"></div>
@@ -412,6 +412,41 @@
                     <div id="sug-scan-tienda" class="sug-box d-none"></div>
                 </div>
             </div>
+            <button type="button" id="pm-promo-toggle" class="btn btn-outline-primary w-100 rounded-pill fw-bold mb-2">
+                <i class="fas fa-tags me-2"></i> PROMO (OPCIONAL)
+            </button>
+            <div id="pm-promo-box" class="promo-box">
+                <div class="small text-muted fw-bold text-center mb-2">CALCULA EL COSTO REAL ANTES DE DEFINIR EL PRECIO</div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="small fw-bold text-muted">PRECIO NORMAL $</label>
+                        <input type="number" id="pm-promo-precio" class="form-control fw-bold" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-bold text-muted">PAGAS PIEZAS</label>
+                        <input type="number" id="pm-promo-pagas" class="form-control fw-bold text-center" step="0.01" min="0" placeholder="2">
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="small fw-bold text-muted">RECIBES PIEZAS</label>
+                        <input type="number" id="pm-promo-recibes" class="form-control fw-bold text-center" step="1" min="1" placeholder="3">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-bold text-muted">RECUPERAS</label>
+                        <input type="number" id="pm-promo-recuperas" class="form-control fw-bold text-center" step="1" min="1" placeholder="2">
+                    </div>
+                </div>
+                <div class="promo-result mb-2">
+                    <span>Total pagado</span>
+                    <span id="pm-promo-total-label">$0.00</span>
+                </div>
+                <div class="promo-result mb-2">
+                    <span>Costo para vender</span>
+                    <span id="pm-promo-unit">$0.00</span>
+                </div>
+                <button type="button" class="btn btn-primary w-100 rounded-pill fw-bold" id="pm-btn-apply-promo-cost">USAR COMO COSTO</button>
+            </div>
             <div class="row g-2 mb-2">
                 <div class="col-4">
                     <label class="small fw-bold text-muted">COSTO $</label>
@@ -472,7 +507,7 @@
                 <div id="status-dot" class="status-dot" style="background:orange;"></div>
             </div>
             <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
-                <span id="header-version-badge" class="version-badge">v36.57</span>
+                <span id="header-version-badge" class="version-badge">v36.64</span>
                 <button id="btn-install-pwa" 
                     style="display:none; background:rgba(59,130,246,0.25); border:1px solid rgba(59,130,246,0.5); color:white; border-radius:50px; padding:3px 12px; font-size:0.62rem; font-weight:800; cursor:pointer; align-items:center; gap:5px;">
                     <i class="fas fa-download"></i> INSTALAR APP
@@ -580,40 +615,6 @@
                     <div class="col-6"><label class="text-uppercase">Costo Anaquel</label><input type="number" id="in-costo" class="form-control fw-bold border-danger" step="0.01"></div>
                     <div class="col-6"><label class="text-uppercase">Precio Venta</label><input type="number" id="in-precio" class="form-control fw-bold border-success" step="0.01"></div>
                 </div>
-                <button type="button" id="btn-promo-toggle" class="btn btn-outline-primary w-100 rounded-pill fw-bold mb-2">
-                    <i class="fas fa-tags me-2"></i> PROMO
-                </button>
-                <div id="promo-box" class="promo-box">
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="small fw-bold text-muted">PRECIO NORMAL $</label>
-                            <input type="number" id="promo-precio" class="form-control fw-bold" step="0.01" placeholder="0.00">
-                        </div>
-                        <div class="col-6">
-                            <label class="small fw-bold text-muted">PAGAS PIEZAS</label>
-                            <input type="number" id="promo-pagas" class="form-control fw-bold text-center" step="0.01" min="0" placeholder="2">
-                        </div>
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="small fw-bold text-muted">RECIBES PIEZAS</label>
-                            <input type="number" id="promo-recibes" class="form-control fw-bold text-center" step="1" min="1" placeholder="3">
-                        </div>
-                        <div class="col-6">
-                            <label class="small fw-bold text-muted">RECUPERAS</label>
-                            <input type="number" id="promo-recuperas" class="form-control fw-bold text-center" step="1" min="1" placeholder="2">
-                        </div>
-                    </div>
-                    <div class="promo-result mb-2">
-                        <span>Total caja</span>
-                        <span id="promo-total-label">$0.00</span>
-                    </div>
-                    <div class="promo-result mb-2">
-                        <span>Costo para vender</span>
-                        <span id="promo-unit">$0.00</span>
-                    </div>
-                    <button type="button" class="btn btn-primary w-100 rounded-pill fw-bold" id="btn-apply-promo-cost">USAR COMO COSTO</button>
-                </div>
                 <button id="btn-save-record" class="btn btn-primary w-100 py-3 rounded-pill fw-bold shadow">GUARDAR REGISTRO</button>
             </div>
             <div class="card-custom mt-3" id="current-store-sales-card">
@@ -707,7 +708,7 @@
                 <div class="col-3"><button class="btn btn-light w-100 py-3 rounded-3 calc-btn" data-value="1">1</button></div>
                 <div class="col-3"><button class="btn btn-light w-100 py-3 rounded-3 calc-btn" data-value="2">2</button></div>
                 <div class="col-3"><button class="btn btn-light w-100 py-3 rounded-3 calc-btn" data-value="3">3</button></div>
-                <div class="col-3"><button class="btn btn-info w-100 py-3 rounded-3 calc-btn" data-op="-">-</button></div>
+                <div class="col-3"><button class="btn btn-info w-100 py-3 rounded-3 calc-btn" data-op="+">+</button></div>
                 
                 <div class="col-3"><button class="btn btn-danger w-100 py-3 rounded-3 calc-btn" data-clear="true">C</button></div>
                 <div class="col-3"><button class="btn btn-light w-100 py-3 rounded-3 calc-btn" data-value="0">0</button></div>
@@ -881,6 +882,15 @@
             DOMElements.pmCosto              = document.getElementById('pm-costo');
             DOMElements.pmMargen             = document.getElementById('pm-margen');
             DOMElements.pmVenta              = document.getElementById('pm-venta');
+            DOMElements.pmPromoToggle        = document.getElementById('pm-promo-toggle');
+            DOMElements.pmPromoBox           = document.getElementById('pm-promo-box');
+            DOMElements.pmPromoPrecio        = document.getElementById('pm-promo-precio');
+            DOMElements.pmPromoPagas         = document.getElementById('pm-promo-pagas');
+            DOMElements.pmPromoRecibes       = document.getElementById('pm-promo-recibes');
+            DOMElements.pmPromoRecuperas     = document.getElementById('pm-promo-recuperas');
+            DOMElements.pmPromoTotalLabel    = document.getElementById('pm-promo-total-label');
+            DOMElements.pmPromoUnit          = document.getElementById('pm-promo-unit');
+            DOMElements.pmBtnApplyPromoCost  = document.getElementById('pm-btn-apply-promo-cost');
             DOMElements.pmCaducidad          = document.getElementById('pm-caducidad');
             DOMElements.btnConfirmPrices     = document.getElementById('btn-confirm-prices');
             DOMElements.btnCancelPrices      = document.getElementById('btn-cancel-prices');
@@ -927,15 +937,6 @@
             DOMElements.sugProducto            = document.getElementById('sug-producto');
             DOMElements.inCosto                = document.getElementById('in-costo');
             DOMElements.inPrecio               = document.getElementById('in-precio');
-            DOMElements.btnPromoToggle         = document.getElementById('btn-promo-toggle');
-            DOMElements.promoBox               = document.getElementById('promo-box');
-            DOMElements.promoPrecio            = document.getElementById('promo-precio');
-            DOMElements.promoPagas             = document.getElementById('promo-pagas');
-            DOMElements.promoRecibes           = document.getElementById('promo-recibes');
-            DOMElements.promoRecuperas         = document.getElementById('promo-recuperas');
-            DOMElements.promoTotalLabel        = document.getElementById('promo-total-label');
-            DOMElements.promoUnit              = document.getElementById('promo-unit');
-            DOMElements.btnApplyPromoCost      = document.getElementById('btn-apply-promo-cost');
             DOMElements.btnSaveRecord          = document.getElementById('btn-save-record');
             DOMElements.currentStoreSalesCard  = document.getElementById('current-store-sales-card');
             DOMElements.currentStoreSalesTitle = document.getElementById('current-store-sales-title');
@@ -1422,51 +1423,6 @@
 
         // --- SALES TAB LOGIC ---
         App.Sales = {
-            togglePromoPanel: (force) => {
-                const show = typeof force === 'boolean' ? force : DOMElements.promoBox.style.display !== 'block';
-                DOMElements.promoBox.style.display = show ? 'block' : 'none';
-                DOMElements.btnPromoToggle.classList.toggle('btn-primary', show);
-                DOMElements.btnPromoToggle.classList.toggle('btn-outline-primary', !show);
-            },
-            syncPromoRecover: () => {
-                if (DOMElements.promoRecibes && DOMElements.promoRecuperas && !DOMElements.promoRecuperas.value) DOMElements.promoRecuperas.value = DOMElements.promoRecibes.value;
-            },
-            getPromoCalc: () => {
-                const precio = parseFloat(DOMElements.promoPrecio?.value) || 0;
-                const pagas = parseFloat(DOMElements.promoPagas?.value) || 0;
-                const recibes = parseFloat(DOMElements.promoRecibes?.value) || 0;
-                const recuperas = parseFloat(DOMElements.promoRecuperas?.value) || 0;
-                const total = precio * pagas;
-                const unit = total > 0 && recuperas > 0 ? total / recuperas : 0;
-                return { precio, pagas, recibes, recuperas, total, unit };
-            },
-            calcPromoUnitCost: () => {
-                App.Sales.syncPromoRecover();
-                const calc = App.Sales.getPromoCalc();
-                if (DOMElements.promoTotalLabel) DOMElements.promoTotalLabel.textContent = '$' + calc.total.toFixed(2);
-                if (DOMElements.promoUnit) DOMElements.promoUnit.textContent = '$' + calc.unit.toFixed(2);
-                return calc.unit;
-            },
-            applyPromoCost: () => {
-                const unit = App.Sales.calcPromoUnitCost();
-                if (!unit) { App.UI.toast("Completa la promo", "danger"); return; }
-                DOMElements.inCosto.value = unit.toFixed(2);
-                App.UI.toast("Costo de promo aplicado");
-            },
-            resetPromoPanel: () => {
-                DOMElements.promoPrecio.value = '';
-                DOMElements.promoPagas.value = '';
-                DOMElements.promoRecibes.value = '';
-                DOMElements.promoRecuperas.value = '';
-                App.Sales.calcPromoUnitCost();
-                App.Sales.togglePromoPanel(false);
-            },
-            initPromoInputs: () => {
-                DOMElements.promoPrecio.addEventListener('input', App.Sales.calcPromoUnitCost);
-                DOMElements.promoPagas.addEventListener('input', App.Sales.calcPromoUnitCost);
-                DOMElements.promoRecibes.addEventListener('input', App.Sales.calcPromoUnitCost);
-                DOMElements.promoRecuperas.addEventListener('input', App.Sales.calcPromoUnitCost);
-            },
             initSalesFormListeners: () => {
                 DOMElements.btnSaveRecord.addEventListener('click', async () => {
                     const t   = DOMElements.inTienda.value.trim().toUpperCase();
@@ -1478,21 +1434,7 @@
                     const salePrice = App.Utils.ventaParaCliente(c, co, prI);
                     if (!t || !c || !p) return App.UI.toast("Faltan datos", "danger");
 
-                    const promoVisible = DOMElements.promoBox?.style.display === 'block';
-                    const promoCalc = App.Sales.getPromoCalc();
-                    const promoRecibes = parseInt(DOMElements.promoRecibes?.value) || 0;
-                    const promoRecuperas = parseInt(DOMElements.promoRecuperas?.value) || 0;
                     const saleData = { tienda:t, cliente:c, producto:p, cantidad:q, costo:co, precio:salePrice, total:q*salePrice, fechaStr:App.Utils.getMXDateStr(), timestamp:Date.now(), entregado:false, pagado:false };
-                    if (promoVisible && promoCalc.total && promoRecuperas) {
-                        saleData.promo = {
-                            precioNormal: promoCalc.precio,
-                            piezasPagadas: promoCalc.pagas,
-                            totalPagado: promoCalc.total,
-                            piezasRecibidas: promoRecibes,
-                            piezasRecuperar: promoRecuperas,
-                            costoUnitario: co
-                        };
-                    }
 
                     await col('sales').add(saleData);
 
@@ -1506,13 +1448,9 @@
                     DOMElements.inCantidad.value = '1';
                     DOMElements.inCosto.value    = '';
                     DOMElements.inPrecio.value   = '';
-                    App.Sales.resetPromoPanel();
                     App.Sales.renderCurrentStoreSales();
                     DOMElements.inCliente.focus();
                 });
-                DOMElements.btnPromoToggle.addEventListener('click', App.Sales.togglePromoPanel);
-                DOMElements.btnApplyPromoCost.addEventListener('click', App.Sales.applyPromoCost);
-                App.Sales.initPromoInputs(); // Initialize promo inputs
             },
             renderCurrentStoreSales: () => {
                 const tienda = DOMElements.inTienda.value.trim().toUpperCase();
@@ -1667,12 +1605,60 @@
                     return `<tr><td style="padding:10px 0; padding-right:20px;">${i.cantidad}x</td><td style="padding:10px 0; padding-right:20px; text-transform:uppercase">${i.producto}</td><td style="text-align:right; padding:10px 0;">$${(i.total||0).toFixed(2)}</td></tr>`;
                 }).join('');
                 DOMElements.tTotal.innerText = '$' + tot.toFixed(2);
-                const canvas = await html2canvas(DOMElements.ticketRender, { scale:2, backgroundColor:'#ffffff' });
+
+                const ticketLogo = DOMElements.ticketRender.querySelector('img[alt="Yaute Logo"]');
+                if (ticketLogo) {
+                    ticketLogo.src = fallbackLogoSVG;
+                    ticketLogo.crossOrigin = 'anonymous';
+                    ticketLogo.onerror = null;
+                }
+
+                await new Promise(resolve => {
+                    const img = DOMElements.ticketRender.querySelector('img[alt="Yaute Logo"]');
+                    if (!img) return resolve();
+                    if (img.complete && img.naturalWidth > 0) return resolve();
+                    const done = () => { img.removeEventListener('load', done); img.removeEventListener('error', done); resolve(); };
+                    img.addEventListener('load', done, { once: true });
+                    img.addEventListener('error', done, { once: true });
+                });
+
+                const canvas = await html2canvas(DOMElements.ticketRender, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    allowTaint: true,
+                    imageTimeout: 20000,
+                    logging: false,
+                    width: DOMElements.ticketRender.scrollWidth,
+                    height: DOMElements.ticketRender.scrollHeight
+                });
+
                 canvas.toBlob(async b => {
+                    if (!b) {
+                        const msg = `hola *${pName}* te envío tu cuenta, gracias por su preferencia`;
+                        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+                        return;
+                    }
+
                     const file = new File([b], 'Ticket.png', { type:'image/png' });
                     const msg  = `hola *${pName}* te envío tu cuenta, gracias por su preferencia`;
-                    if (navigator.share) try { await navigator.share({ files:[file], title:'Nota Yaute', text:msg }); } catch(e) {}
-                    else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+
+                    if (navigator.share) {
+                        try {
+                            const canShareFiles = navigator.canShare && navigator.canShare({ files: [file] });
+                            if (canShareFiles) {
+                                await navigator.share({ files: [file], title: 'Nota Yaute', text: msg });
+                                return;
+                            }
+                            await navigator.share({ title: 'Nota Yaute', text: msg });
+                            return;
+                        } catch (e) {
+                            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+                            return;
+                        }
+                    }
+
+                    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
                 }, 'image/png');
             }
         };
@@ -2162,6 +2148,68 @@
 
         // --- SCANNER LOGIC ---
         App.Scanner = {
+            togglePromoPanel: (force) => {
+                const show = typeof force === 'boolean' ? force : DOMElements.pmPromoBox.style.display !== 'block';
+                DOMElements.pmPromoBox.style.display = show ? 'block' : 'none';
+                DOMElements.pmPromoToggle.classList.toggle('btn-primary', show);
+                DOMElements.pmPromoToggle.classList.toggle('btn-outline-primary', !show);
+            },
+            syncPromoRecover: () => {
+                if (!DOMElements.pmPromoRecuperas.value) DOMElements.pmPromoRecuperas.value = DOMElements.pmPromoRecibes.value;
+            },
+            getPromoCalc: () => {
+                const precio = parseFloat(DOMElements.pmPromoPrecio.value) || 0;
+                const pagas = parseFloat(DOMElements.pmPromoPagas.value) || 0;
+                const recibes = parseFloat(DOMElements.pmPromoRecibes.value) || 0;
+                const recuperas = parseFloat(DOMElements.pmPromoRecuperas.value) || 0;
+                const total = precio * pagas;
+                const unit = total > 0 && recuperas > 0 ? total / recuperas : 0;
+                return { precio, pagas, recibes, recuperas, total, unit };
+            },
+            calcPromoUnitCost: () => {
+                App.Scanner.syncPromoRecover();
+                const calc = App.Scanner.getPromoCalc();
+                DOMElements.pmPromoTotalLabel.textContent = '$' + calc.total.toFixed(2);
+                DOMElements.pmPromoUnit.textContent = '$' + calc.unit.toFixed(2);
+                return calc.unit;
+            },
+            applyPromoCost: () => {
+                const unit = App.Scanner.calcPromoUnitCost();
+                if (!unit) { App.UI.toastScanner("Completa la promo", '#ef4444'); return; }
+                DOMElements.pmCosto.value = unit.toFixed(2);
+                App.Scanner.autoSuggestVenta(String(unit));
+                App.UI.toastScanner("Costo de promo aplicado");
+            },
+            getPromoData: () => {
+                const calc = App.Scanner.getPromoCalc();
+                if (!calc.total || !calc.recuperas) return null;
+                return {
+                    precioNormal: calc.precio,
+                    piezasPagadas: calc.pagas,
+                    totalPagado: calc.total,
+                    piezasRecibidas: calc.recibes,
+                    piezasRecuperar: calc.recuperas,
+                    costoUnitario: calc.unit
+                };
+            },
+            resetPromoPanel: () => {
+                DOMElements.pmPromoPrecio.value = '';
+                DOMElements.pmPromoPagas.value = '';
+                DOMElements.pmPromoRecibes.value = '';
+                DOMElements.pmPromoRecuperas.value = '';
+                App.Scanner.calcPromoUnitCost();
+                App.Scanner.togglePromoPanel(false);
+            },
+            loadPromo: (promo) => {
+                App.Scanner.resetPromoPanel();
+                if (!promo) return;
+                DOMElements.pmPromoPrecio.value = promo.precioNormal || '';
+                DOMElements.pmPromoPagas.value = promo.piezasPagadas || '';
+                DOMElements.pmPromoRecibes.value = promo.piezasRecibidas || '';
+                DOMElements.pmPromoRecuperas.value = promo.piezasRecuperar || '';
+                App.Scanner.calcPromoUnitCost();
+                App.Scanner.togglePromoPanel(true);
+            },
             initScannerAndModalListeners: () => {
                 DOMElements.btnSaveGeminiKey.addEventListener('click', App.Scanner.saveGeminiKey);
                 DOMElements.btnChangeGeminiKeyHeader.addEventListener('click', App.Scanner.changeGeminiKey);
@@ -2171,6 +2219,12 @@
                 DOMElements.pmCosto.addEventListener('input', (e) => App.Scanner.autoSuggestVenta(e.target.value));
                 DOMElements.pmMargen.addEventListener('input', (e) => App.Scanner.autoSuggestVenta(DOMElements.pmCosto.value));
                 DOMElements.pmCaducidad.addEventListener('input', (e) => App.Utils.formatCaducidad(e.target));
+                DOMElements.pmPromoToggle.addEventListener('click', App.Scanner.togglePromoPanel);
+                DOMElements.pmPromoPrecio.addEventListener('input', App.Scanner.calcPromoUnitCost);
+                DOMElements.pmPromoPagas.addEventListener('input', App.Scanner.calcPromoUnitCost);
+                DOMElements.pmPromoRecibes.addEventListener('input', App.Scanner.calcPromoUnitCost);
+                DOMElements.pmPromoRecuperas.addEventListener('input', App.Scanner.calcPromoUnitCost);
+                DOMElements.pmBtnApplyPromoCost.addEventListener('click', App.Scanner.applyPromoCost);
 
                 DOMElements.btnConfirmPrices.addEventListener('click', App.Scanner.confirmPrices);
                 DOMElements.btnCancelPrices.addEventListener('click', App.Scanner.cancelPrices);
@@ -2224,6 +2278,7 @@
                 const tiendaPersistida = localStorage.getItem('yaute_scan_tienda') || '';
                 if (DOMElements.pmFechaEscaneo) DOMElements.pmFechaEscaneo.value  = hoy;
                 if (DOMElements.pmTiendaEscaneo) DOMElements.pmTiendaEscaneo.value = tiendaPersistida;
+                if (mode === 'scan') App.Scanner.resetPromoPanel();
 
                 App.UI.openModal('iaModal');
                 try {
@@ -2291,6 +2346,7 @@
                 if (!video.srcObject || video.videoWidth === 0) { App.UI.toastScanner("Cámara no lista", '#f59e0b'); return; }
 
                 DOMElements.pmCaducidad.value = '';
+                App.Scanner.resetPromoPanel();
                 pendingFotoUrl = '';
 
                 DOMElements.snapIcon.className = 'fas fa-spinner fa-spin fa-2x text-primary';
@@ -2377,7 +2433,7 @@
                         body: JSON.stringify({ contents:[{ parts:[
                             { inline_data:{ mime_type:'image/jpeg', data:b64 } },
                             // MODIFIED AI PROMPT HERE
-                            { text:"Eres un lector experto de etiquetas de productos de consumo en Mxico. Analiza la imagen y extrae: 1) Nombre del producto, 2) Marca comercial, 3) Presentación (gramaje, volumen, número de piezas, sabor o variante si aparece). Responde SOLO con el resultado en UNA LÍNEA en MAYÚSCULAS con el formato: NOMBRE DEL PRODUCTO MARCA PRESENTACIÓN. Sin explicaciones, sin puntos, sin saltos de lnea." }
+                            { text:"Eres un lector experto de etiquetas de productos de consumo en México. Analiza la imagen y extrae: 1) Nombre del producto, 2) Marca comercial, 3) Presentación (gramaje, volumen, número de piezas, sabor o variante si aparece). Responde SOLO con el resultado en UNA LÍNEA en MAYÚSCULAS con el formato: NOMBRE DEL PRODUCTO MARCA PRESENTACIÓN. Sin explicaciones, sin puntos, sin saltos de línea." }
                         ]}], generationConfig:{ temperature:0.1, maxOutputTokens:120 } })
                         }
                     );
@@ -2411,6 +2467,7 @@
                         pendingExisteId = candidatos[0].id;
                         pendingFotoUrl = App.Utils.getProductPhotoUrl(candidatos[0]); 
                         App.Scanner.precargarPrecios(candidatos[0].precio, candidatos[0].costo);
+                        App.Scanner.loadPromo(candidatos[0].promo);
                         var prev = candidatos[0];
                         var infoExtra = '';
                         if (prev.fechaEscaneo) infoExtra += '<br> Escaneado: ' + prev.fechaEscaneo;
@@ -2428,6 +2485,7 @@
                         pendingFotoUrl = '';
                         DOMElements.pmVenta.value = '';
                         DOMElements.pmCosto.value = '';
+                        App.Scanner.resetPromoPanel();
                         DOMElements.dupBadge.classList.remove('show');
                         App.Scanner.showDupConfirm(candidatos);
                     } else {
@@ -2436,6 +2494,7 @@
                         DOMElements.dupBadge.classList.remove('show');
                         DOMElements.pmVenta.value = '';
                         DOMElements.pmCosto.value = '';
+                        App.Scanner.resetPromoPanel();
                         App.UI.openModal('priceModal');
                     }
                     App.Scanner.refreshPendingPhotoPreview();
@@ -2476,6 +2535,7 @@
                 var p = window.state.products.find(function(x){ return x.id === id; });
                 if (p) {
                     pendingFotoUrl = App.Utils.getProductPhotoUrl(p);
+                    App.Scanner.loadPromo(p.promo);
                     DOMElements.dupText.innerHTML =
                         '<strong>Seleccionado:</strong> "' + p.nombre + '"<br>Precios precargados, puedes modificar.';
                     DOMElements.dupBadge.classList.add('show');
@@ -2490,6 +2550,7 @@
                 DOMElements.dupBadge.classList.remove('show');
                 DOMElements.pmVenta.value = '';
                 DOMElements.pmCosto.value = '';
+                App.Scanner.resetPromoPanel();
                 App.UI.closeModal('dupConfirmModal');
                 App.UI.openModal('priceModal');
                 App.Scanner.refreshPendingPhotoPreview();
@@ -2509,6 +2570,7 @@
                 const fechaEscaneo  = (DOMElements.pmFechaEscaneo.value || '').trim();
                 const tiendaEscaneo = (DOMElements.pmTiendaEscaneo.value|| '').trim().toUpperCase();
                 const margen        = parseFloat(DOMElements.pmMargen.value) || MARGEN_DEFAULT;
+                const promo         = App.Scanner.getPromoData();
 
                 if (!nombre) { App.UI.toastScanner("Nombre vacío", '#ef4444'); return; }
                 if (tiendaEscaneo) localStorage.setItem('yaute_scan_tienda', tiendaEscaneo);
@@ -2539,11 +2601,14 @@
                 const data = { nombre, costo, precio: venta, fechaEscaneo, tiendaEscaneo, margen };
                 if (fotoUrl)    data.foto      = fotoUrl;
                 if (caducidad)  data.caducidad = caducidad;
+                if (promo)      data.promo      = promo;
+                else if (pendingExisteId) data.promo = firebase.firestore.FieldValue.delete();
 
                 if (pendingExisteId) { await col('products').doc(pendingExisteId).update(data); App.UI.toastScanner("Producto actualizado"); }
                 else                 { await col('products').add(data);                          App.UI.toastScanner("Producto guardado");    }
 
                 DOMElements.pmCaducidad.value = '';
+                App.Scanner.resetPromoPanel();
                 pendingNombre = ''; 
                 pendingRawCanvas = null;
                 pendingCroppedCanvas = null;
@@ -2554,6 +2619,7 @@
                 App.UI.closeModal('priceModal');
                 DOMElements.dupBadge.classList.remove('show');
                 DOMElements.pmCaducidad.value = '';
+                App.Scanner.resetPromoPanel();
                 pendingNombre = ''; 
                 pendingRawCanvas = null; 
                 pendingCroppedCanvas = null; 

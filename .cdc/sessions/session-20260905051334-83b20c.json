@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.0",
+  "id": "session-20260905051334-83b20c",
+  "projectId": "ofertasrapidasyautepec",
+  "projectName": "ofertasrapidasyautepec",
+  "status": "active",
+  "startedAt": "2026-09-05T05:13:34.627Z",
+  "closedAt": null,
+  "durationMs": null,
+  "objective": "",
+  "modifiedFiles": [],
+  "changes": [],
+  "startState": {
+    "available": true,
+    "commit": "83045c6f180f2191f7488f56734b83e76b36fc15",
+    "branch": "calculadora",
+    "timestamp": "2026-09-05T05:13:34.627Z",
+    "dirty": true,
+    "workingTree": [
+      {
+        "status": "M",
+        "path": "CHANGELOG.md"
+      },
+      {
+        "status": "M",
+        "path": "NEXT.md"
+      },
+      {
+        "status": "M",
+        "path": "index.html.backup"
+      },
+      {
+        "status": "M",
+        "path": "version.json"
+      }
+    ]
+  },
+  "baseline": {
+    ".gitignore": {
+      "size": 49,
+      "mtimeMs": 1788577718320
+    },
+    "CHANGELOG.md": {
+      "size": 4545,
+      "mtimeMs": 1787809173732
+    },
+    "cors.json": {
+      "size": 138,
+      "mtimeMs": 1784259103056
+    },
+    "DECISIONS.md": {
+      "size": 180,
+      "mtimeMs": 1785983826301
+    },
+    "firebase-debug.log": {
+      "size": 29573,
+      "mtimeMs": 1788577733951
+    },
+    "firebase.json": {
+      "size": 254,
+      "mtimeMs": 1788577718319
+    },
+    "index.html": {
+      "size": 189251,
+      "mtimeMs": 1788575765512
+    },
+    "index.html.backup": {
+      "size": 187302,
+      "mtimeMs": 1788573516903
+    },
+    "index.pruebas-compartir-imagen.html": {
+      "size": 113555,
+      "mtimeMs": 1786068738437
+    },
+    "logo.png": {
+      "size": 411641,
+      "mtimeMs": 1780360483705
+    },
+    "manifest.json": {
+      "size": 638,
+      "mtimeMs": 1788577718322
+    },
+    "NEXT.md": {
+      "size": 537,
+      "mtimeMs": 1787809173734
+    },
+    "sw.js": {
+      "size": 2028,
+      "mtimeMs": 1788577718321
+    },
+    "version.json": {
+      "size": 32,
+      "mtimeMs": 1788573517068
+    },
+    "scripts/prepare-hosting.cjs": {
+      "size": 365,
+      "mtimeMs": 1788577718320
+    },
+    ".firebase-public/index.html": {
+      "size": 189251,
+      "mtimeMs": 1788575765512
+    },
+    ".firebase-public/logo.png": {
+      "size": 411641,
+      "mtimeMs": 1780360483705
+    },
+    ".firebase-public/manifest.json": {
+      "size": 638,
+      "mtimeMs": 1788577718322
+    },
+    ".firebase-public/sw.js": {
+      "size": 2028,
+      "mtimeMs": 1788577718321
+    },
+    ".firebase-public/version.json": {
+      "size": 32,
+      "mtimeMs": 1788573517068
+    },
+    ".firebase/hosting.LmZpcmViYXNlLXB1YmxpYw.cache": {
+      "size": 448,
+      "mtimeMs": 1788577732254
+    }
+  }
+}

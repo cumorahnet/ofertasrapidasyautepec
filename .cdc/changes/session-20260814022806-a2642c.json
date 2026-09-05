@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "1.0",
+  "sessionId": "session-20260814022806-a2642c",
+  "generatedAt": "2026-08-14T04:09:42.088Z",
+  "startState": {
+    "available": true,
+    "commit": "71b4c2b828ec1573a9bc529151cc12c83b6dd363",
+    "branch": "calculadora",
+    "timestamp": "2026-08-14T02:28:06.159Z",
+    "dirty": false,
+    "workingTree": []
+  },
+  "endState": {
+    "available": true,
+    "commit": "4493561e28f60b297bd70e471e93a8d2b5f488de",
+    "branch": "calculadora",
+    "timestamp": "2026-08-14T04:09:42.088Z",
+    "dirty": false,
+    "workingTree": []
+  },
+  "analysis": {
+    "source": "git",
+    "files": [
+      {
+        "path": "index.html",
+        "previousPath": null,
+        "type": "modified",
+        "additions": 128,
+        "deletions": 110,
+        "area": "user-interface",
+        "preExistingAtStart": false
+      },
+      {
+        "path": "version.json",
+        "previousPath": null,
+        "type": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "area": "application",
+        "preExistingAtStart": false
+      }
+    ],
+    "commits": [
+      {
+        "commit": "4493561e28f60b297bd70e471e93a8d2b5f488de",
+        "subject": "Mueve promociones al flujo de escaneo"
+      }
+    ],
+    "totals": {
+      "files": 2,
+      "additions": 130,
+      "deletions": 112
+    }
+  },
+  "summary": {
+    "objective": "",
+    "technicalChanges": [
+      "modified: index.html",
+      "modified: version.json"
+    ],
+    "affectedAreas": [
+      "user-interface",
+      "application"
+    ],
+    "tests": {
+      "filesChanged": 0,
+      "paths": []
+    },
+    "dependencies": [],
+    "backups": [],
+    "risks": [],
+    "pending": []
+  }
+}

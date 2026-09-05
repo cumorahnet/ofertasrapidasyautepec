@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.0",
+  "sessionId": "session-20260827053351-2fa2b7",
+  "generatedAt": "2026-08-27T05:39:29.717Z",
+  "startState": {
+    "available": true,
+    "commit": "4493561e28f60b297bd70e471e93a8d2b5f488de",
+    "branch": "calculadora",
+    "timestamp": "2026-08-27T05:33:51.817Z",
+    "dirty": true,
+    "workingTree": [
+      {
+        "status": "M",
+        "path": "CHANGELOG.md"
+      },
+      {
+        "status": "M",
+        "path": "NEXT.md"
+      }
+    ]
+  },
+  "endState": {
+    "available": true,
+    "commit": "4493561e28f60b297bd70e471e93a8d2b5f488de",
+    "branch": "calculadora",
+    "timestamp": "2026-08-27T05:39:29.717Z",
+    "dirty": true,
+    "workingTree": [
+      {
+        "status": "M",
+        "path": "CHANGELOG.md"
+      },
+      {
+        "status": "M",
+        "path": "NEXT.md"
+      }
+    ]
+  },
+  "analysis": {
+    "source": "git",
+    "files": [
+      {
+        "path": "CHANGELOG.md",
+        "previousPath": null,
+        "type": "modified",
+        "additions": 20,
+        "deletions": 0,
+        "area": "documentation",
+        "preExistingAtStart": true
+      },
+      {
+        "path": "NEXT.md",
+        "previousPath": null,
+        "type": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "area": "application",
+        "preExistingAtStart": true
+      }
+    ],
+    "commits": [],
+    "totals": {
+      "files": 2,
+      "additions": 21,
+      "deletions": 1
+    }
+  },
+  "summary": {
+    "objective": "",
+    "technicalChanges": [
+      "modified: CHANGELOG.md",
+      "modified: NEXT.md"
+    ],
+    "affectedAreas": [
+      "documentation",
+      "application"
+    ],
+    "tests": {
+      "filesChanged": 0,
+      "paths": []
+    },
+    "dependencies": [],
+    "backups": [],
+    "risks": [
+      "El análisis incluye archivos que ya tenían cambios al iniciar la sesión."
+    ],
+    "pending": []
+  }
+}
