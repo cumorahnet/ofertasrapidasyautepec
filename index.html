@@ -665,7 +665,7 @@
     <!-- TICKET RENDER -->
     <div id="ticket-render">
         <div style="text-align:center; margin-bottom:25px;">
-            <img src="logo.png" alt="Yaute Logo" style="width:120px; border-radius:10px;" onerror="this.src=fallbackLogoSVG; this.onerror=null;">
+            <img src="logo.png" alt="Yaute Logo" width="120" height="120" style="width:120px; height:120px; border-radius:10px;">
             <div style="font-size:1.8rem; font-weight:900; margin-top:15px; color:black;">OFERTAS RÁPIDAS YAUTE</div>
         </div>
         <div id="t-fecha" style="text-align:center; margin-bottom:20px; font-size:1.1rem; color:black;"></div>
@@ -1613,26 +1613,30 @@
                 DOMElements.tTotal.innerText = '$' + tot.toFixed(2);
 
                 const ticketLogo = DOMElements.ticketRender.querySelector('img[alt="Yaute Logo"]');
-                if (ticketLogo) {
-                    ticketLogo.src = fallbackLogoSVG;
-                    ticketLogo.crossOrigin = 'anonymous';
+                try {
+                    // Incrustar el PNG para que html2canvas no vuelva a pedir el archivo.
+                    const logo = new Image();
+                    logo.crossOrigin = 'anonymous';
+                    logo.src = new URL('logo.png', document.baseURI).href;
+                    await logo.decode();
+                    const logoCanvas = document.createElement('canvas');
+                    logoCanvas.width = logo.naturalWidth;
+                    logoCanvas.height = logo.naturalHeight;
+                    logoCanvas.getContext('2d').drawImage(logo, 0, 0);
                     ticketLogo.onerror = null;
+                    ticketLogo.src = logoCanvas.toDataURL('image/png');
+                    await ticketLogo.decode();
+                } catch (error) {
+                    console.error('No se pudo preparar el logotipo del ticket:', error);
+                    App.UI.toast('No se pudo cargar el logo. Intenta generar el ticket de nuevo.');
+                    return;
                 }
-
-                await new Promise(resolve => {
-                    const img = DOMElements.ticketRender.querySelector('img[alt="Yaute Logo"]');
-                    if (!img) return resolve();
-                    if (img.complete && img.naturalWidth > 0) return resolve();
-                    const done = () => { img.removeEventListener('load', done); img.removeEventListener('error', done); resolve(); };
-                    img.addEventListener('load', done, { once: true });
-                    img.addEventListener('error', done, { once: true });
-                });
 
                 const canvas = await html2canvas(DOMElements.ticketRender, {
                     scale: 2,
                     backgroundColor: '#ffffff',
                     useCORS: true,
-                    allowTaint: true,
+                    allowTaint: false,
                     imageTimeout: 20000,
                     logging: false,
                     width: DOMElements.ticketRender.scrollWidth,
