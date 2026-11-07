@@ -1507,8 +1507,20 @@
                     btn.addEventListener('click', (e) => App.Sales.openDeleteModal('sales', e.target.dataset.id));
                 });
             },
+            openCreateModal: () => {
+                App.Sales.openEditModal({ tienda:finStore, cliente:finClient, producto:'', cantidad:1, costo:'', precio:'' });
+                editRef = {};
+                DOMElements.edFecha.value = finDate || App.Utils.getMXISODate();
+                DOMElements.edFecha.max = App.Utils.getMXISODate();
+                DOMElements.editModal.querySelector('h5').textContent = 'Agregar venta';
+                DOMElements.btnConfirmUpdate.textContent = 'GUARDAR VENTA';
+            },
             openEditModal: (record) => {
                 editRef = record;
+                DOMElements.edFecha.removeAttribute('max');
+                DOMElements.edFecha.value = App.Utils.getMXISODate();
+                DOMElements.editModal.querySelector('h5').textContent = 'Editar Registro';
+                DOMElements.btnConfirmUpdate.textContent = 'ACTUALIZAR';
                 DOMElements.edTienda.value   = record.tienda;
                 DOMElements.edCliente.value  = record.cliente;
                 DOMElements.edProducto.value = record.producto;
@@ -1539,12 +1551,30 @@
                 const newFechaStr  = `${parseInt(dp[2])}/${parseInt(dp[1])}/${dp[0]}`;
                 const newTimestamp = new Date(dp[0], dp[1]-1, dp[2], 12, 0, 0).getTime();
 
-                await col('sales').doc(editRef.id).update({ tienda:t, cliente:c, producto:p, cantidad:q, costo:co, precio:salePrice, total:q*salePrice, fechaStr:newFechaStr, timestamp:newTimestamp });
+                const creating = !editRef.id;
+                if (creating && fVal > App.Utils.getMXISODate()) return App.UI.toast("La fecha no puede ser futura", "danger");
+                const data = { tienda:t, cliente:c, producto:p, cantidad:q, costo:co, precio:salePrice, total:q*salePrice, fechaStr:newFechaStr, timestamp:newTimestamp };
+                DOMElements.btnConfirmUpdate.disabled = true;
+                try {
+                    if (creating) {
+                        await col('sales').add({ ...data, entregado:false, pagado:false });
+                        finDate = fVal;
+                        finAllDates = false;
+                    } else {
+                        await col('sales').doc(editRef.id).update(data);
+                    }
+                } catch (error) {
+                    App.UI.toast("No se pudo guardar la venta. Intenta de nuevo.", "danger");
+                    return;
+                } finally {
+                    DOMElements.btnConfirmUpdate.disabled = false;
+                }
 
                 App.Utils.ensureCatalogItem('stores', t);
                 App.Utils.ensureCatalogItem('clients', c);
 
                 App.UI.toast("Sincronizado "); App.Sales.closeEditModal();
+                if (creating) App.Finance.renderFinanceMenu();
             },
             openDeleteModal: (colName, id) => { deleteRef = { col:colName, id }; App.UI.openModal('deleteModal'); },
             closeDeleteModal: () => { App.UI.closeModal('deleteModal'); }
@@ -1985,6 +2015,11 @@
         };
 
         App.Finance = {
+            getSaleDays: () => [...new Set(window.state.sales.map(s => {
+                const [d,m,y] = (s.fechaStr || '').split('/');
+                return d && m && y ? `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}` : '';
+            }).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().reverse(),
+            saleDayOptions: (days) => days.length ? days.map(d => `<option value="${d}" ${d===finDate?'selected':''}>${d.split('-').reverse().join('/')}</option>`).join('') : '<option value="">SIN VENTAS</option>',
             switchSubTab: (id) => {
                 activeSubTab = id;
                 DOMElements.subBtnFin.classList.toggle('active', id === 'finanzas');
@@ -1996,25 +2031,25 @@
                 const container = DOMElements.controlContent;
                 if (!container) return;
                 
-                finDate = App.Utils.getMXISODate();
-                finDateFrom = App.Utils.getMXISODate();
-                finDateTo = App.Utils.getMXISODate();
+                const saleDays = App.Finance.getSaleDays();
+                if (!saleDays.includes(finDate)) finDate = saleDays[0] || '';
+                finDateFrom = finDateFrom || App.Utils.getMXISODate();
+                finDateTo = finDateTo || App.Utils.getMXISODate();
 
                 container.innerHTML = `
                     <div class="inner-sub-nav">
-                        <button class="inner-btn ${activeFinanceView==='compras'?'active':''}" id="fin-view-compras">Compras</button>
+                        <button class="inner-btn ${activeFinanceView==='compras'?'active':''}" id="fin-view-compras">Ventas</button>
                         <button class="inner-btn ${activeFinanceView==='ganancias'?'active':''}" id="fin-view-ganancias">Ganancias</button>
                         <button class="inner-btn ${activeFinanceView==='diezmo'?'active':''}" id="fin-view-diezmo">Diezmo</button>
                     </div>
+                    ${activeFinanceView==='compras' ? '<button class="btn btn-primary w-100 rounded-pill fw-bold mb-2" id="fin-add-sale">AGREGAR VENTA / FECHA ANTERIOR</button>' : ''}
                     <div class="card-custom mb-2 bg-light shadow-none border px-3">
                         ${activeFinanceView==='diezmo'
                             ? `<div class="row g-2"><div class="col-6"><label class="text-uppercase">Desde</label><input type="date" value="${finDateFrom}" id="fin-date-from" class="form-control form-control-sm"></div><div class="col-6"><label class="text-uppercase">Hasta</label><input type="date" value="${finDateTo}" id="fin-date-to" class="form-control form-control-sm"></div></div>`
                             : `<div class="d-flex align-items-center gap-2">
                                 <div style="flex:1;">
-                                    <label class="text-uppercase">Fecha</label>
-                                    <input type="date" id="fin-date-inp" value="${finDate}"
-                                        class="form-control form-control-sm w-100"
-                                        ${finAllDates ? 'disabled style="opacity:0.4"' : ''}>
+                                    <label class="text-uppercase">Días con ventas</label>
+                                    <select id="fin-date-inp" class="form-select form-select-sm w-100" ${finAllDates ? 'disabled' : ''}>${App.Finance.saleDayOptions(saleDays)}</select>
                                 </div>
                                 <div style="padding-top:18px;">
                                     <label class="d-flex align-items-center gap-1" style="font-size:0.7rem; font-weight:800; color:#64748b; cursor:pointer; white-space:nowrap;">
@@ -2049,6 +2084,7 @@
                 DOMElements.finProductSug = document.getElementById('fin-product-sug');
 
                 // Add event listeners for new elements
+                document.getElementById('fin-add-sale')?.addEventListener('click', App.Sales.openCreateModal);
                 document.getElementById('fin-view-compras').addEventListener('click', () => App.Finance.setFinView('compras'));
                 document.getElementById('fin-view-ganancias').addEventListener('click', () => App.Finance.setFinView('ganancias'));
                 document.getElementById('fin-view-diezmo').addEventListener('click', () => App.Finance.setFinView('diezmo'));
@@ -2074,6 +2110,11 @@
             },
             renderFinanceResults: () => {
                 const res = document.getElementById('finance-results'); if (!res) return;
+                if (DOMElements.finDateInp && activeFinanceView !== 'diezmo') {
+                    const days = App.Finance.getSaleDays();
+                    if (!days.includes(finDate)) finDate = days[0] || '';
+                    DOMElements.finDateInp.innerHTML = App.Finance.saleDayOptions(days);
+                }
                 let filtered = [];
                 if (activeFinanceView === 'diezmo') {
                     const s = new Date(finDateFrom+'T00:00:00'), e = new Date(finDateTo+'T23:59:59');
@@ -2087,7 +2128,7 @@
                 }
                 filtered = filtered.filter(x =>
                     (!finStore   || (x.tienda||'').trim().toUpperCase()===finStore) &&
-                    (!finClient  || (x.cliente||'').trim().toUpperCase()===finClient) &&
+                    (!finClient || (x.cliente||'').trim().toUpperCase()===finClient) &&
                     (!finProduct || (x.producto||'').toUpperCase().includes(finProduct.toUpperCase()))
                 );
 
